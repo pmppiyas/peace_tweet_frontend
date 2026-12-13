@@ -1,6 +1,7 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { siteConfig } from '@/config/site';
 import { API_ENDPOINTS } from '@/constants/api';
+import { refreshSocketAuth } from '@/lib/socket/socketClient';
 import { tokenStorage } from '../auth/token';
 import { useAuthStore } from '@/stores/authStore';
 
@@ -124,6 +125,7 @@ apiClient.interceptors.response.use(
           if (newRefreshToken) {
             tokenStorage.setRefreshToken(newRefreshToken);
           }
+          refreshSocketAuth();
 
           if (originalRequest.headers) {
             originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;

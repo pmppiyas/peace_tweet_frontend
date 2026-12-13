@@ -444,7 +444,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
           },
         }));
       }
-      if (payload.comment?.id) {
+      if (payload.comment?.id && !(payload.comment as any)?.parentId) {
         queryClient.setQueryData<PostComment[]>(
           ['comments', payload.postId],
           (old) => {

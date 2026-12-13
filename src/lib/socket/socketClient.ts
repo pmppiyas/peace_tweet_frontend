@@ -3,6 +3,57 @@ import { tokenStorage } from '@/lib/auth/token';
 import { envConfig } from '@/config/env';
 
 let socket: Socket | null = null;
+let currentSocketToken: string | null = null;
+let lastAuthRefreshAttempt = 0;
+
+async function tryRefreshTokenForSocket(): Promise<void> {
+  if (typeof window === 'undefined') return;
+  const now = Date.now();
+  if (now - lastAuthRefreshAttempt < 5000) return;
+  lastAuthRefreshAttempt = now;
+
+  const refreshToken = tokenStorage.getRefreshToken();
+  const baseUrl = (
+    process.env.NEXT_PUBLIC_BACKEND_URL ||
+    envConfig.apiUrl ||
+    ''
+  )
+    .trim()
+    .replace(/\/+$/, '');
+  if (!refreshToken || !baseUrl) return;
+
+  try {
+    const res = await fetch(`${baseUrl}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
+    if (!res.ok) return;
+    const json = await res.json();
+    const newAccess = json?.data?.accessToken || json?.accessToken;
+    const newRefresh = json?.data?.refreshToken || json?.refreshToken;
+    if (!newAccess) return;
+    tokenStorage.setAccessToken(newAccess);
+    if (newRefresh) {
+      tokenStorage.setRefreshToken(newRefresh);
+    }
+    refreshSocketAuth();
+  } catch {}
+}
+
+export const refreshSocketAuth = (): void => {
+  if (typeof window === 'undefined' || !socket) return;
+  const token = tokenStorage.getAccessToken();
+  if (!token) return;
+  currentSocketToken = token;
+  socket.io.opts.extraHeaders = {
+    authorization: `Bearer ${token}`,
+  };
+  if (socket.connected) {
+    socket.disconnect();
+  }
+  socket.connect();
+};
 
 export const cleanSocketOrigin = (urlStr: string): string => {
   if (!urlStr) return '';
@@ -60,13 +111,15 @@ export const initSocket = (): Socket | null => {
 
   // If socket instance already exists
   if (socket) {
-    const currentToken = (socket.auth as any)?.token;
-    if (currentToken !== token) {
-      socket.auth = { token };
+    if (currentSocketToken !== token) {
+      currentSocketToken = token;
       socket.io.opts.extraHeaders = {
         authorization: `Bearer ${token}`,
       };
-      socket.disconnect().connect();
+      if (socket.connected) {
+        socket.disconnect();
+      }
+      socket.connect();
     } else if (!socket.connected) {
       socket.connect();
     }
@@ -76,10 +129,11 @@ export const initSocket = (): Socket | null => {
   const socketUrl = getSocketUrl();
   if (!socketUrl) return null;
 
+  currentSocketToken = token;
   socket = io(socketUrl, {
     path: '/socket.io',
-    auth: {
-      token,
+    auth: (cb) => {
+      cb({ token: tokenStorage.getAccessToken() || '' });
     },
     extraHeaders: {
       authorization: `Bearer ${token}`,
@@ -96,6 +150,14 @@ export const initSocket = (): Socket | null => {
 
   socket.on('connect_error', (error) => {
     console.warn('[Socket] Connection error:', error.message);
+    if (
+      error?.message &&
+      (error.message.includes('Authentication error') ||
+        error.message.toLowerCase().includes('expired') ||
+        error.message.toLowerCase().includes('invalid'))
+    ) {
+      void tryRefreshTokenForSocket();
+    }
   });
 
   return socket;
@@ -112,5 +174,6 @@ export const disconnectSocket = () => {
   if (socket) {
     socket.disconnect();
     socket = null;
+    currentSocketToken = null;
   }
 };
