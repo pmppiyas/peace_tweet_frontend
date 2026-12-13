@@ -8,7 +8,7 @@ import React, {
   useState,
 } from 'react';
 import { Socket } from 'socket.io-client';
-import { useQueryClient } from '@tanstack/react-query';
+import { InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { useAuthStore } from '@/stores/authStore';
 import { initSocket, disconnectSocket } from '@/lib/socket/socketClient';
@@ -22,6 +22,7 @@ import { CONVERSATIONS_QUERY_KEY } from '@/features/chat/hooks/useConversations'
 import { MESSAGES_QUERY_KEY } from '@/features/chat/hooks/useChatMessages';
 import { playMessageSound } from '@/features/chat/utils/sound';
 import { notificationKeys } from '@/features/notifications/hooks/useNotifications';
+import { FeedItem, FeedResponse, PostComment } from '@/features/feed/types/feed.types';
 
 interface SocketContextValue {
   socket: Socket | null;
@@ -39,6 +40,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   const { user, isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
   const socketRef = useRef<Socket | null>(null);
+  const seenNotificationIdsRef = useRef<Set<string>>(new Set());
   const [isConnected, setIsConnected] = useState(false);
 
   useEffect(() => {
@@ -313,8 +315,18 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       );
     };
 
-    // Real-time Notification handlers
+    // Real-time Notification handlers (deduplicated because backend emits both notification:received and notification:new)
     const handleNotificationReceived = (notification: any) => {
+      const notifId = notification?.id;
+      if (notifId) {
+        if (seenNotificationIdsRef.current.has(notifId)) return;
+        seenNotificationIdsRef.current.add(notifId);
+        if (seenNotificationIdsRef.current.size > 100) {
+          const first = seenNotificationIdsRef.current.values().next().value;
+          if (first) seenNotificationIdsRef.current.delete(first);
+        }
+      }
+
       // 1. Play incoming notification sound
       playMessageSound();
 
@@ -330,7 +342,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         (old: any) => {
           if (!old) return old;
           if (Array.isArray(old?.data)) {
-            if (old.data.some((n: any) => n.id === notification.id)) return old;
+            if (old.data.some((n: any) => n.id === notification?.id)) return old;
             return {
               ...old,
               data: [notification, ...old.data],
@@ -345,9 +357,139 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         }
       );
 
-      // 4. Invalidate to guarantee fresh pagination
-      queryClient.invalidateQueries({ queryKey: notificationKeys.unreadCount() });
-      queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+      // 4. Invalidate all notification queries so closed dropdowns & pages refetch fresh data
+      queryClient.invalidateQueries({
+        queryKey: notificationKeys.unreadCount(),
+        refetchType: 'all',
+      });
+      queryClient.invalidateQueries({
+        queryKey: notificationKeys.all,
+        refetchType: 'all',
+      });
+    };
+
+    const updatePostStatsInCaches = (
+      postId: string,
+      updater: (post: FeedItem) => FeedItem
+    ) => {
+      const updateInfinite = (oldData?: InfiniteData<FeedResponse>) => {
+        if (!oldData?.pages) return oldData;
+        return {
+          ...oldData,
+          pages: oldData.pages.map((page) => ({
+            ...page,
+            items: (page.items || []).map((post) =>
+              post.id === postId ? updater(post) : post
+            ),
+          })),
+        };
+      };
+
+      queryClient.setQueriesData<InfiniteData<FeedResponse>>(
+        { queryKey: ['feed'] },
+        updateInfinite
+      );
+      queryClient.setQueriesData<InfiniteData<FeedResponse>>(
+        { queryKey: ['groups'] },
+        updateInfinite
+      );
+      queryClient.setQueryData<any>(['post', postId], (old: any) => {
+        if (!old) return old;
+        if (old?.data?.id === postId) {
+          return { ...old, data: updater(old.data) };
+        }
+        if (old?.id === postId) {
+          return updater(old);
+        }
+        return old;
+      });
+    };
+
+    const handlePostReactionUpdated = (payload: {
+      postId: string;
+      reactionCount: number;
+      actorId?: string;
+      hasReacted?: boolean;
+    }) => {
+      if (!payload?.postId || typeof payload.reactionCount !== 'number') return;
+      updatePostStatsInCaches(payload.postId, (post) => ({
+        ...post,
+        stats: {
+          ...post.stats,
+          reactionCount: payload.reactionCount,
+        },
+        ...(payload.actorId === user.id && typeof payload.hasReacted === 'boolean'
+          ? {
+              viewer: {
+                ...post.viewer,
+                hasReacted: payload.hasReacted,
+              },
+            }
+          : {}),
+      }));
+    };
+
+    const handlePostCommentCreated = (payload: {
+      postId: string;
+      commentCount: number;
+      comment?: PostComment;
+    }) => {
+      if (!payload?.postId) return;
+      if (typeof payload.commentCount === 'number') {
+        updatePostStatsInCaches(payload.postId, (post) => ({
+          ...post,
+          stats: {
+            ...post.stats,
+            commentCount: payload.commentCount,
+          },
+        }));
+      }
+      if (payload.comment?.id) {
+        queryClient.setQueryData<PostComment[]>(
+          ['comments', payload.postId],
+          (old) => {
+            if (!Array.isArray(old)) return old;
+            if (old.some((c) => c.id === payload.comment!.id)) return old;
+            return [payload.comment!, ...old];
+          }
+        );
+      }
+      queryClient.invalidateQueries({ queryKey: ['comments', payload.postId] });
+    };
+
+    const handlePostCommentDeleted = (payload: {
+      postId: string;
+      commentCount: number;
+      commentId: string;
+      deletedIds?: string[];
+    }) => {
+      if (!payload?.postId) return;
+      if (typeof payload.commentCount === 'number') {
+        updatePostStatsInCaches(payload.postId, (post) => ({
+          ...post,
+          stats: {
+            ...post.stats,
+            commentCount: payload.commentCount,
+          },
+        }));
+      }
+      const deletedSet = new Set(
+        payload.deletedIds && payload.deletedIds.length > 0
+          ? payload.deletedIds
+          : payload.commentId
+            ? [payload.commentId]
+            : []
+      );
+      if (deletedSet.size > 0) {
+        queryClient.setQueryData<PostComment[]>(
+          ['comments', payload.postId],
+          (old) => {
+            if (!Array.isArray(old)) return old;
+            return old.filter((c) => !deletedSet.has(c.id));
+          }
+        );
+      }
+      queryClient.invalidateQueries({ queryKey: ['comments', payload.postId] });
     };
 
     const handleNotificationUnreadCount = (payload: { unreadCount: number }) => {
@@ -394,6 +536,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     socket.on('notification:new', handleNotificationReceived);
     socket.on('notification:unread_count', handleNotificationUnreadCount);
     socket.on('points:earned', handlePointsEarned);
+    socket.on('post:reaction_updated', handlePostReactionUpdated);
+    socket.on('post:comment_created', handlePostCommentCreated);
+    socket.on('post:comment_deleted', handlePostCommentDeleted);
 
     return () => {
       socket.off('connect', handleConnect);
@@ -412,6 +557,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       socket.off('notification:new', handleNotificationReceived);
       socket.off('notification:unread_count', handleNotificationUnreadCount);
       socket.off('points:earned', handlePointsEarned);
+      socket.off('post:reaction_updated', handlePostReactionUpdated);
+      socket.off('post:comment_created', handlePostCommentCreated);
+      socket.off('post:comment_deleted', handlePostCommentDeleted);
     };
   }, [isAuthenticated, user, queryClient]);
 

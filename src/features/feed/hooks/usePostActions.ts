@@ -65,18 +65,19 @@ export function usePostActions() {
         soundEffects.playReaction();
       }
       await queryClient.cancelQueries({ queryKey: ['feed'] });
+      await queryClient.cancelQueries({ queryKey: ['groups'] });
 
-      // Snapshot previous feed state
       const previousFeed = queryClient.getQueriesData({ queryKey: ['feed'] });
+      const previousGroups = queryClient.getQueriesData({ queryKey: ['groups'] });
+      const previousPost = queryClient.getQueryData(['post', postId]);
 
-      // Optimistically update
       updateFeedCache(postId, (post) => ({
         ...post,
         stats: {
           ...post.stats,
           reactionCount: Math.max(
             0,
-            post.stats.reactionCount + (hasReacted ? -1 : 1),
+            (post.stats?.reactionCount || 0) + (hasReacted ? -1 : 1),
           ),
         },
         viewer: {
@@ -85,18 +86,64 @@ export function usePostActions() {
         },
       }));
 
-      return { previousFeed };
+      queryClient.setQueryData<any>(['post', postId], (old: any) => {
+        if (!old) return old;
+        const apply = (p: FeedItem): FeedItem => ({
+          ...p,
+          stats: {
+            ...p.stats,
+            reactionCount: Math.max(
+              0,
+              (p.stats?.reactionCount || 0) + (hasReacted ? -1 : 1),
+            ),
+          },
+          viewer: {
+            ...p.viewer,
+            hasReacted: !hasReacted,
+          },
+        });
+        if (old?.data?.id === postId) return { ...old, data: apply(old.data) };
+        if (old?.id === postId) return apply(old);
+        return old;
+      });
+
+      return { previousFeed, previousGroups, previousPost };
     },
-    onError: (_err, _vars, context) => {
-      // Rollback on failure
+    onSuccess: (response, { postId }) => {
+      const serverData = response?.data;
+      if (serverData && typeof serverData.reactionCount === 'number') {
+        updateFeedCache(postId, (post) => ({
+          ...post,
+          stats: {
+            ...post.stats,
+            reactionCount: serverData.reactionCount,
+          },
+          viewer: {
+            ...post.viewer,
+            hasReacted: Boolean(serverData.hasReacted),
+          },
+        }));
+      }
+    },
+    onError: (_err, { postId }, context) => {
       if (context?.previousFeed) {
         context.previousFeed.forEach(([queryKey, data]) => {
           queryClient.setQueryData(queryKey, data);
         });
       }
+      if (context?.previousGroups) {
+        context.previousGroups.forEach(([queryKey, data]) => {
+          queryClient.setQueryData(queryKey, data);
+        });
+      }
+      if (context?.previousPost !== undefined) {
+        queryClient.setQueryData(['post', postId], context.previousPost);
+      }
     },
-    onSettled: () => {
+    onSettled: (_data, _err, { postId }) => {
       queryClient.invalidateQueries({ queryKey: ['feed'] });
+      queryClient.invalidateQueries({ queryKey: ['groups'] });
+      queryClient.invalidateQueries({ queryKey: ['post', postId] });
     },
   });
 

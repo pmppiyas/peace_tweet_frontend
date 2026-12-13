@@ -112,10 +112,17 @@ export function NotificationDropdown({
   const router = useRouter();
   const dropdownRef = useRef<HTMLDivElement>(null);
   // Fetch all notifications and keep in client cache
-  const { data: notificationsData, isLoading } = useNotifications(
-    undefined,
-    isOpen
-  );
+  const {
+    data: notificationsData,
+    isLoading,
+    refetch,
+  } = useNotifications(undefined, isOpen);
+
+  useEffect(() => {
+    if (isOpen) {
+      refetch();
+    }
+  }, [isOpen, refetch]);
 
   const markAsReadMutation = useMarkNotificationAsRead();
   const markAllAsReadMutation = useMarkAllNotificationsAsRead();
