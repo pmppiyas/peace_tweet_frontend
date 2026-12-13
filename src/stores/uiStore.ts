@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { PostType } from '@/features/feed/types/feed.types';
+import { FeedItem, PostType } from '@/features/feed/types/feed.types';
 
 export type ComposerMode = 'TEXT' | 'DUA' | 'BLOOD_REQUEST';
 export type ComposerAction = 'photo' | 'feeling' | null;
@@ -14,6 +14,7 @@ export interface OpenComposerOptions {
   mode?: ComposerMode;
   action?: ComposerAction;
   group?: ComposerGroupContext | null;
+  editingPost?: FeedItem | null;
 }
 
 interface UiState {
@@ -28,6 +29,7 @@ interface UiState {
   composerInitialMode: ComposerMode;
   composerInitialAction: ComposerAction;
   composerGroupContext: ComposerGroupContext | null;
+  composerEditingPost: FeedItem | null;
   isMenuDrawerOpen: boolean;
   toggleSidebar: () => void;
   setSidebarOpen: (isOpen: boolean) => void;
@@ -53,6 +55,7 @@ export const useUiStore = create<UiState>((set) => ({
   composerInitialMode: 'TEXT',
   composerInitialAction: null,
   composerGroupContext: null,
+  composerEditingPost: null,
   isMenuDrawerOpen: false,
 
   toggleSidebar: () =>
@@ -70,7 +73,7 @@ export const useUiStore = create<UiState>((set) => ({
     }, 4000);
   },
   setMobileComposerOpen: (isMobileComposerOpen) =>
-    set((state) => ({
+    set(() => ({
       isMobileComposerOpen,
       ...(isMobileComposerOpen
         ? {}
@@ -78,6 +81,7 @@ export const useUiStore = create<UiState>((set) => ({
             composerInitialMode: 'TEXT',
             composerInitialAction: null,
             composerGroupContext: null,
+            composerEditingPost: null,
           }),
     })),
   openComposer: (options) =>
@@ -86,6 +90,7 @@ export const useUiStore = create<UiState>((set) => ({
       composerInitialMode: options?.mode || 'TEXT',
       composerInitialAction: options?.action || null,
       composerGroupContext: options?.group || null,
+      composerEditingPost: options?.editingPost || null,
     }),
   closeComposer: () =>
     set({
@@ -93,6 +98,7 @@ export const useUiStore = create<UiState>((set) => ({
       composerInitialMode: 'TEXT',
       composerInitialAction: null,
       composerGroupContext: null,
+      composerEditingPost: null,
     }),
 }));
 

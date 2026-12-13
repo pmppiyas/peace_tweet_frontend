@@ -56,6 +56,7 @@ export interface FeedItem {
   visibility?: PostVisibility;
   status?: PostStatus;
   author: FeedAuthor;
+  duaId?: string | null;
   dua: FeedDua | null;
   bloodRequestId?: string | null;
   bloodRequest?: BloodRequestItem | null;
@@ -114,6 +115,15 @@ export interface UpdatePostInput {
   feeling?: string;
   visibility?: PostVisibility;
   status?: PostStatus;
+  duaData?: {
+    title?: string;
+    transliteration?: string;
+    meaning?: string;
+    meaningBangla?: string;
+    fadilah?: string;
+    arabicText?: string;
+  };
+  bloodRequestData?: any;
 }
 
 export type ShareContentType = 'POST' | 'DUA' | 'BLOOD_REQUEST';

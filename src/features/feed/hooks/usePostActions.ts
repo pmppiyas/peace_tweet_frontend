@@ -323,17 +323,34 @@ export function usePostActions() {
     },
     onSuccess: (response, { postId, input }) => {
       const updated = response?.data;
-      updateFeedCache(postId, (existing) => ({
-        ...existing,
-        ...(updated || {}),
-        content: updated?.content ?? input.content ?? existing.content,
-        mediaLayout:
-          updated?.mediaLayout ?? input.mediaLayout ?? existing.mediaLayout,
-        bloodRequest:
-          updated?.bloodRequest ?? existing.bloodRequest,
-        dua: updated?.dua ?? existing.dua,
-        author: updated?.author ?? existing.author,
-      }));
+      updateFeedCache(postId, (existing) => {
+        const hasValidBlood =
+          updated?.bloodRequest && !(updated.bloodRequest as any).isUnavailable;
+
+        return {
+          ...existing,
+          ...(updated || {}),
+          content:
+            updated?.content !== undefined
+              ? updated.content
+              : input.content ?? existing.content,
+          mediaUrls:
+            updated?.mediaUrls !== undefined
+              ? updated.mediaUrls
+              : input.mediaUrls ?? existing.mediaUrls,
+          mediaLayout:
+            updated?.mediaLayout ?? input.mediaLayout ?? existing.mediaLayout,
+          feeling:
+            updated?.feeling !== undefined
+              ? updated.feeling
+              : input.feeling ?? existing.feeling,
+          bloodRequest: hasValidBlood
+            ? updated?.bloodRequest
+            : existing.bloodRequest,
+          dua: updated?.dua ?? existing.dua,
+          author: updated?.author ?? existing.author,
+        };
+      });
       queryClient.invalidateQueries({ queryKey: ['feed'] });
       queryClient.invalidateQueries({ queryKey: ['groups'] });
       queryClient.invalidateQueries({ queryKey: ['post', postId] });

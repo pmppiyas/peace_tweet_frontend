@@ -23,6 +23,7 @@ import { getFeelingById } from '../constants/feelings';
 import {
   PostBackgroundOption,
   POST_BACKGROUND_PREFIX,
+  getPostBackgroundById,
 } from '../constants/postBackgrounds';
 import { soundEffects } from '@/lib/sound/soundEffects';
 import { cn } from '@/lib/utils/cn';
@@ -48,13 +49,14 @@ export function MobileComposerModal({
 }: MobileComposerModalProps = {}) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const { createPost } = usePostActions();
+  const { createPost, updatePost } = usePostActions();
   const { showToast } = useToast();
   const {
     isMobileComposerOpen,
     composerInitialMode,
     composerInitialAction,
     composerGroupContext,
+    composerEditingPost,
     closeComposer,
     setIsUploadingPost,
     triggerPostSuccess,
@@ -62,6 +64,7 @@ export function MobileComposerModal({
   const { locale } = useLanguage();
 
   const isOpen = propIsOpen !== undefined ? propIsOpen : isMobileComposerOpen;
+  const isEditing = Boolean(composerEditingPost);
 
   const [mounted, setMounted] = useState(false);
   const [isRendered, setIsRendered] = useState(false);
@@ -111,32 +114,81 @@ export function MobileComposerModal({
     textareaRef.current?.focus();
   };
 
-  // Sync initial mode/action on modal open & animate
+  // Sync initial mode/action or edit post hydration on modal open & animate
   useEffect(() => {
     if (isOpen) {
       setIsRendered(true);
-      const targetMode = composerInitialMode || 'TEXT';
-      setPostType(targetMode);
       setErrorMessage(null);
+
+      if (composerEditingPost) {
+        const isBlood =
+          composerEditingPost.type === 'BLOOD_REQUEST' ||
+          Boolean(composerEditingPost.bloodRequest) ||
+          Boolean(composerEditingPost.bloodRequestId);
+
+        const isDua =
+          composerEditingPost.type === 'DUA' ||
+          Boolean(composerEditingPost.dua) ||
+          Boolean(composerEditingPost.duaId);
+
+        if (isBlood) {
+          setPostType('BLOOD_REQUEST');
+          bloodForm.hydrate(composerEditingPost.bloodRequest);
+          setContent(composerEditingPost.content || '');
+        } else if (isDua) {
+          setPostType('DUA');
+          const duaObj = composerEditingPost.dua;
+          const extractedTitle =
+            duaObj?.title ||
+            composerEditingPost.content?.replace(/^🌙\s*/, '') ||
+            '';
+          setDuaTitle(extractedTitle);
+          setDuaMeaning(duaObj?.meaningBangla || duaObj?.meaning || '');
+          setDuaTransliteration(duaObj?.transliteration || '');
+          setDuaArabicText(duaObj?.arabicText || '');
+          setDuaFadilah(duaObj?.fadilah || '');
+        } else {
+          setPostType('TEXT');
+          setContent(composerEditingPost.content || '');
+          setMediaUrls(composerEditingPost.mediaUrls || []);
+          setMediaLayout(
+            composerEditingPost.mediaLayout === 'SWIPE' ? 'SWIPE' : 'COLLAGE'
+          );
+          const existingBg = getPostBackgroundById(
+            composerEditingPost.mediaLayout
+          );
+          if (existingBg) {
+            setSelectedBackground(existingBg);
+            setShowBackgroundPicker(true);
+          } else {
+            setSelectedBackground(null);
+            setShowBackgroundPicker(false);
+          }
+        }
+        setFeeling(composerEditingPost.feeling || null);
+      } else {
+        const targetMode = composerInitialMode || 'TEXT';
+        setPostType(targetMode);
+
+        if (composerInitialAction === 'photo') {
+          setTimeout(() => {
+            fileInputRef.current?.click();
+          }, 250);
+        } else if (composerInitialAction === 'feeling') {
+          setTimeout(() => {
+            setShowFeelingPicker(true);
+          }, 180);
+        } else if (targetMode === 'TEXT') {
+          setTimeout(() => {
+            textareaRef.current?.focus();
+          }, 220);
+        }
+      }
 
       const frame = requestAnimationFrame(() => {
         setIsVisible(true);
       });
       document.body.style.overflow = 'hidden';
-
-      if (composerInitialAction === 'photo') {
-        setTimeout(() => {
-          fileInputRef.current?.click();
-        }, 250);
-      } else if (composerInitialAction === 'feeling') {
-        setTimeout(() => {
-          setShowFeelingPicker(true);
-        }, 180);
-      } else if (targetMode === 'TEXT') {
-        setTimeout(() => {
-          textareaRef.current?.focus();
-        }, 220);
-      }
 
       return () => {
         cancelAnimationFrame(frame);
@@ -149,7 +201,13 @@ export function MobileComposerModal({
       document.body.style.overflow = '';
       return () => clearTimeout(timer);
     }
-  }, [isOpen, composerInitialMode, composerInitialAction]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    isOpen,
+    composerEditingPost,
+    composerInitialMode,
+    composerInitialAction,
+  ]);
 
   // Auto-focus input when a background style is picked
   useEffect(() => {
@@ -276,6 +334,8 @@ export function MobileComposerModal({
     if (!isPostValid || isSubmitting || isUploadingMedia) return;
 
     // Capture snapshot before closing immediately
+    const pIsEditing = isEditing;
+    const pEditingPost = composerEditingPost;
     const pGroupContext = composerGroupContext;
     const pType = postType;
     const pContent = content.trim();
@@ -300,106 +360,201 @@ export function MobileComposerModal({
     const pProblem = bloodForm.problem.trim();
     const pBloodNote = bloodForm.bloodNote.trim();
 
-    let payload: any;
-    if (pType === 'TEXT') {
-      payload = {
-        type: 'TEXT',
-        content: pContent || undefined,
-        mediaUrls: pMediaUrls.length > 0 ? pMediaUrls : undefined,
-        mediaLayout:
-          pMediaUrls.length > 1
-            ? pMediaLayout
-            : pSelectedBackground && pSelectedBackground.type !== 'none'
-              ? `${POST_BACKGROUND_PREFIX}${pSelectedBackground.id}`
-              : 'COLLAGE',
-        feeling: pFeeling || undefined,
-        visibility: pGroupContext ? 'GROUP' : 'PUBLIC',
-        status: 'PUBLISHED',
-      };
-    } else if (pType === 'DUA') {
-      payload = {
-        type: 'DUA',
-        content: pDuaTitle ? `🌙 ${pDuaTitle}` : undefined,
-        feeling: pFeeling || undefined,
-        visibility: pGroupContext ? 'GROUP' : 'PUBLIC',
-        status: 'PUBLISHED',
-        duaData: {
-          title: pDuaTitle || undefined,
-          meaning: pDuaMeaning,
-          transliteration: pDuaTransliteration || undefined,
-          fadilah: pDuaFadilah || undefined,
-          arabicText: pDuaArabicText || undefined,
-        },
-      };
-    } else {
-      const fullProblem = [
-        pProblem,
-        pBloodNote ? `Note: ${pBloodNote}` : '',
-      ]
-        .filter(Boolean)
-        .join(' - ');
-
-      payload = {
-        type: 'BLOOD_REQUEST',
-        content: pContent || (fullProblem ? `🩸 ${fullProblem}` : undefined),
-        feeling: pFeeling || undefined,
-        visibility: pGroupContext ? 'GROUP' : 'PUBLIC',
-        status: 'PUBLISHED',
-        bloodRequestData: {
-          patientName: pPatientName,
-          forMyself: pForMyself,
-          bloodGroup: pBloodGroup,
-          units: Math.max(1, parseInt(pUnits, 10) || 1),
-          hospitalName: pHospitalName,
-          country: pLocationValue.country || 'Bangladesh',
-          countryCode: pLocationValue.countryCode || 'BD',
-          state: pLocationValue.state,
-          city: pLocationValue.city,
-          location: pLocationValue.location.trim() || pHospitalName,
-          contactNumber: pContactNumber,
-          alternateContact: pAlternateContact || undefined,
-          neededDate: pNeededDate
-            ? new Date(pNeededDate).toISOString()
-            : new Date().toISOString(),
-          problem: pProblem || undefined,
-          note: pBloodNote || undefined,
-        },
-      };
-    }
-
     setIsSubmitting(true);
     setIsUploadingPost(
       true,
-      locale === 'bn' ? 'পোস্ট তৈরি হচ্ছে...' : 'Publishing post...'
+      pIsEditing
+        ? locale === 'bn'
+          ? 'পোস্ট আপডেট হচ্ছে...'
+          : 'Updating post...'
+        : locale === 'bn'
+          ? 'পোস্ট তৈরি হচ্ছে...'
+          : 'Publishing post...'
     );
     handleClose();
 
     try {
-      if (pGroupContext?.id) {
-        await groupsApi.createGroupPost(pGroupContext.id, payload);
-        queryClient.invalidateQueries({
-          queryKey: groupsKeys.posts(pGroupContext.id),
-        });
-        if (pGroupContext.slug) {
-          queryClient.invalidateQueries({
-            queryKey: groupsKeys.detail(pGroupContext.slug),
+      if (pIsEditing && pEditingPost) {
+        if (pType === 'DUA') {
+          await updatePost({
+            postId: pEditingPost.id,
+            input: {
+              content: pDuaTitle ? `🌙 ${pDuaTitle}` : undefined,
+              feeling: pFeeling || undefined,
+              duaData: {
+                title: pDuaTitle || undefined,
+                meaning: pDuaMeaning,
+                transliteration: pDuaTransliteration || undefined,
+                fadilah: pDuaFadilah || undefined,
+                arabicText: pDuaArabicText || undefined,
+              },
+            },
+          });
+        } else if (pType === 'BLOOD_REQUEST') {
+          const fullProblem = [
+            pProblem,
+            pBloodNote ? `Note: ${pBloodNote}` : '',
+          ]
+            .filter(Boolean)
+            .join(' - ');
+
+          await updatePost({
+            postId: pEditingPost.id,
+            input: {
+              content:
+                pContent || (fullProblem ? `🩸 ${fullProblem}` : undefined),
+              feeling: pFeeling || undefined,
+              bloodRequestData: {
+                patientName: pPatientName,
+                forMyself: pForMyself,
+                bloodGroup: pBloodGroup,
+                units: Math.max(1, parseInt(pUnits, 10) || 1),
+                hospitalName: pHospitalName,
+                country: pLocationValue.country || 'Bangladesh',
+                countryCode: pLocationValue.countryCode || 'BD',
+                state: pLocationValue.state,
+                city: pLocationValue.city,
+                location: pLocationValue.location.trim() || pHospitalName,
+                contactNumber: pContactNumber,
+                alternateContact: pAlternateContact || undefined,
+                neededDate: pNeededDate
+                  ? new Date(pNeededDate).toISOString()
+                  : new Date().toISOString(),
+                problem: pProblem || undefined,
+                note: pBloodNote || undefined,
+              },
+            },
+          });
+        } else {
+          await updatePost({
+            postId: pEditingPost.id,
+            input: {
+              content: pContent || undefined,
+              feeling: pFeeling || undefined,
+              mediaUrls: pMediaUrls,
+              mediaLayout:
+                pMediaUrls.length > 1
+                  ? pMediaLayout
+                  : pSelectedBackground && pSelectedBackground.type !== 'none'
+                    ? `${POST_BACKGROUND_PREFIX}${pSelectedBackground.id}`
+                    : 'COLLAGE',
+            },
           });
         }
+
+        soundEffects.playPost();
+        triggerPostSuccess(
+          locale === 'bn'
+            ? 'পোস্টটি সফলভাবে আপডেট করা হয়েছে!'
+            : 'Post updated successfully!'
+        );
+        showToast({
+          message:
+            locale === 'bn'
+              ? 'পোস্টটি সফলভাবে আপডেট করা হয়েছে!'
+              : 'Post updated successfully!',
+          type: 'success',
+        });
       } else {
-        await createPost(payload);
+        let payload: any;
+        if (pType === 'TEXT') {
+          payload = {
+            type: 'TEXT',
+            content: pContent || undefined,
+            mediaUrls: pMediaUrls.length > 0 ? pMediaUrls : undefined,
+            mediaLayout:
+              pMediaUrls.length > 1
+                ? pMediaLayout
+                : pSelectedBackground && pSelectedBackground.type !== 'none'
+                  ? `${POST_BACKGROUND_PREFIX}${pSelectedBackground.id}`
+                  : 'COLLAGE',
+            feeling: pFeeling || undefined,
+            visibility: pGroupContext ? 'GROUP' : 'PUBLIC',
+            status: 'PUBLISHED',
+          };
+        } else if (pType === 'DUA') {
+          payload = {
+            type: 'DUA',
+            content: pDuaTitle ? `🌙 ${pDuaTitle}` : undefined,
+            feeling: pFeeling || undefined,
+            visibility: pGroupContext ? 'GROUP' : 'PUBLIC',
+            status: 'PUBLISHED',
+            duaData: {
+              title: pDuaTitle || undefined,
+              meaning: pDuaMeaning,
+              transliteration: pDuaTransliteration || undefined,
+              fadilah: pDuaFadilah || undefined,
+              arabicText: pDuaArabicText || undefined,
+            },
+          };
+        } else {
+          const fullProblem = [
+            pProblem,
+            pBloodNote ? `Note: ${pBloodNote}` : '',
+          ]
+            .filter(Boolean)
+            .join(' - ');
+
+          payload = {
+            type: 'BLOOD_REQUEST',
+            content: pContent || (fullProblem ? `🩸 ${fullProblem}` : undefined),
+            feeling: pFeeling || undefined,
+            visibility: pGroupContext ? 'GROUP' : 'PUBLIC',
+            status: 'PUBLISHED',
+            bloodRequestData: {
+              patientName: pPatientName,
+              forMyself: pForMyself,
+              bloodGroup: pBloodGroup,
+              units: Math.max(1, parseInt(pUnits, 10) || 1),
+              hospitalName: pHospitalName,
+              country: pLocationValue.country || 'Bangladesh',
+              countryCode: pLocationValue.countryCode || 'BD',
+              state: pLocationValue.state,
+              city: pLocationValue.city,
+              location: pLocationValue.location.trim() || pHospitalName,
+              contactNumber: pContactNumber,
+              alternateContact: pAlternateContact || undefined,
+              neededDate: pNeededDate
+                ? new Date(pNeededDate).toISOString()
+                : new Date().toISOString(),
+              problem: pProblem || undefined,
+              note: pBloodNote || undefined,
+            },
+          };
+        }
+
+        if (pGroupContext?.id) {
+          await groupsApi.createGroupPost(pGroupContext.id, payload);
+          queryClient.invalidateQueries({
+            queryKey: groupsKeys.posts(pGroupContext.id),
+          });
+          if (pGroupContext.slug) {
+            queryClient.invalidateQueries({
+              queryKey: groupsKeys.detail(pGroupContext.slug),
+            });
+          }
+        } else {
+          await createPost(payload);
+        }
+        soundEffects.playPost();
+        triggerPostSuccess(
+          locale === 'bn'
+            ? 'সফলভাবে প্রকাশিত হয়েছে!'
+            : 'Published successfully!'
+        );
       }
-      soundEffects.playPost();
-      triggerPostSuccess(
-        locale === 'bn' ? 'সফলভাবে প্রকাশিত হয়েছে!' : 'Published successfully!'
-      );
     } catch (err: any) {
       const msg =
         err?.response?.data?.message ||
         err?.message ||
         (locale === 'bn'
-          ? 'পোস্টটি প্রকাশ করা সম্ভব হয়নি।'
-          : 'Failed to create post. Please try again.');
-      console.error('Post creation error:', msg);
+          ? pIsEditing
+            ? 'পোস্টটি আপডেট করা সম্ভব হয়নি।'
+            : 'পোস্টটি প্রকাশ করা সম্ভব হয়নি।'
+          : pIsEditing
+            ? 'Failed to update post. Please try again.'
+            : 'Failed to create post. Please try again.');
+      console.error('Post submission error:', msg);
       showToast({
         message: msg,
         type: 'error',
@@ -443,6 +598,7 @@ export function MobileComposerModal({
 
         {/* 1. TOP HEADER & MODE SELECTOR */}
         <ComposerHeader
+          isEditing={isEditing}
           postType={postType}
           onChangePostType={(type) => {
             setPostType(type);
@@ -506,7 +662,7 @@ export function MobileComposerModal({
                 </p>
 
                 <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                  {composerGroupContext ? (
+                  {composerGroupContext && !isEditing ? (
                     <span className="inline-flex items-center gap-1 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200/60 dark:border-emerald-800/60 max-w-[200px]">
                       <Users className="h-3 w-3 text-emerald-600 shrink-0" />
                       <span className="text-[11.5px] font-semibold text-emerald-700 dark:text-emerald-300 truncate">
