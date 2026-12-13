@@ -3,11 +3,13 @@
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils/cn';
+import { useLanguage } from '@/providers/LanguageProvider';
 
 interface PostContentProps {
   content: string;
   className?: string;
   maxChars?: number;
+  hasMedia?: boolean;
 }
 
 // Helper to format text with clickable hashtags, mentions, and URLs
@@ -71,18 +73,33 @@ function formatTextSegment(text: string): React.ReactNode[] {
 export function PostContent({
   content,
   className,
-  maxChars = 320,
+  maxChars,
+  hasMedia = false,
 }: PostContentProps) {
+  const { locale } = useLanguage();
   const [isExpanded, setIsExpanded] = useState(false);
 
   const trimmed = content?.trim() || '';
-  const isLong = trimmed.length > maxChars;
+  const rawLines = useMemo(
+    () => (trimmed ? trimmed.split(/\r?\n/) : []),
+    [trimmed]
+  );
+  const lineLimit = hasMedia ? 3 : 10;
+  const effectiveMaxChars = maxChars ?? (hasMedia ? 180 : 480);
+  const isLong =
+    trimmed.length > effectiveMaxChars || rawLines.length > lineLimit;
 
   // Decide display text based on expansion state
   const displayText = useMemo(() => {
     if (!isLong || isExpanded) return trimmed;
-    return trimmed.slice(0, maxChars).trim();
-  }, [trimmed, isLong, isExpanded, maxChars]);
+    if (rawLines.length > lineLimit && trimmed.length <= effectiveMaxChars) {
+      return rawLines.slice(0, lineLimit).join('\n').trim();
+    }
+    return trimmed.slice(0, effectiveMaxChars).trim();
+  }, [trimmed, rawLines, lineLimit, isLong, isExpanded, effectiveMaxChars]);
+
+  const seeMoreLabel = locale === 'bn' ? 'আরও দেখুন' : 'See more';
+  const seeLessLabel = locale === 'bn' ? 'কম দেখুন' : 'See less';
 
   // Split into paragraphs on 2 or more newlines (collapses excessive blanks to Facebook standard gap)
   const paragraphs = useMemo(() => {
@@ -114,9 +131,9 @@ export function PostContent({
                     e.stopPropagation();
                     setIsExpanded(true);
                   }}
-                  className="font-semibold text-[#050505] dark:text-[#e4e6eb] hover:underline cursor-pointer inline"
+                  className="font-semibold text-primary-600 dark:text-primary-400 hover:underline cursor-pointer inline"
                 >
-                  See more
+                  {seeMoreLabel}
                 </button>
               </>
             )}
@@ -132,9 +149,9 @@ export function PostContent({
             e.stopPropagation();
             setIsExpanded(false);
           }}
-          className="font-semibold text-[#65676b] dark:text-[#b0b3b8] hover:underline cursor-pointer text-xs block pt-0.5"
+          className="font-semibold text-primary-600 dark:text-primary-400 hover:underline cursor-pointer text-xs block pt-0.5"
         >
-          See less
+          {seeLessLabel}
         </button>
       )}
     </div>

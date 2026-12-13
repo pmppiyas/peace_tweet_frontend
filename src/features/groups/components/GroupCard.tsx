@@ -95,13 +95,11 @@ export function GroupCard({ group, className }: GroupCardProps) {
         </div>
 
         <div className="flex items-center gap-2">
-          <Link href={ROUTES.GROUPS.DETAIL(group.slug)}>
-            <button
-              type="button"
-              className="text-xs font-bold text-primary-600 hover:underline dark:text-primary-400 px-2 py-1"
-            >
-              {locale === 'bn' ? 'দেখুন' : 'View Group'}
-            </button>
+          <Link
+            href={ROUTES.GROUPS.DETAIL(group.slug)}
+            className="text-xs font-bold text-primary-600 hover:underline dark:text-primary-400 px-2 py-1"
+          >
+            {locale === 'bn' ? 'দেখুন' : 'View Group'}
           </Link>
           <GroupActionButton group={group} size="sm" />
         </div>

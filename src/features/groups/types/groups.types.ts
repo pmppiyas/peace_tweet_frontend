@@ -120,7 +120,21 @@ export interface UpdateGroupInput {
 export interface CreateGroupPostInput {
   type: PostType;
   content?: string;
+  mediaUrls?: string[];
+  mediaLayout?: 'COLLAGE' | 'SWIPE' | string | null;
+  feeling?: string;
   duaId?: string;
+  duaData?: {
+    title?: string;
+    transliteration?: string;
+    meaning: string;
+    fadilah?: string;
+    arabicText?: string;
+  };
+  bloodRequestId?: string;
+  bloodRequestData?: any;
+  visibility?: 'PUBLIC' | 'FOLLOWERS' | 'GROUP';
+  status?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED' | 'HIDDEN';
 }
 
 export interface ChangeMemberRoleInput {

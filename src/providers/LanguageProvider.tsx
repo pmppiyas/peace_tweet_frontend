@@ -25,15 +25,20 @@ interface LanguageContextType {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const { locale, setLocale } = useLanguageStore();
+  const { locale, setLocale, hydrateLocale } = useLanguageStore();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    hydrateLocale();
     setMounted(true);
+  }, [hydrateLocale]);
+
+  useEffect(() => {
+    if (!mounted) return;
     const dir = LOCALES[locale]?.dir || 'ltr';
     document.documentElement.lang = locale;
     document.documentElement.dir = dir;
-  }, [locale]);
+  }, [locale, mounted]);
 
   const activeLocale = mounted ? locale : 'en';
   const dir = LOCALES[activeLocale]?.dir || 'ltr';

@@ -8,7 +8,7 @@ import { Sidebar } from '@/components/layout/Sidebar';
 import { RightSidebar } from '@/components/layout/RightSidebar';
 import { Breadcrumbs } from '@/components/navigation/Breadcrumbs';
 import { Card } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
+import { buttonVariants } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { GroupHeader } from '@/features/groups/components/GroupHeader';
 import { GroupFeed } from '@/features/groups/components/GroupFeed';
@@ -77,14 +77,15 @@ export default function GroupDetailPage() {
               : 'The group might have been deleted or the URL is incorrect.'}
           </p>
 
-          <Link href={ROUTES.GROUPS.HOME} className="mt-4">
-            <Button
-              size="sm"
-              className="rounded-xl bg-primary-500 hover:bg-primary-600 text-white font-bold"
-            >
-              <Users className="h-4 w-4 mr-1.5" />
-              {locale === 'bn' ? 'সকল গ্রুপ দেখুন' : 'Explore Groups'}
-            </Button>
+          <Link
+            href={ROUTES.GROUPS.HOME}
+            className={buttonVariants({
+              size: 'sm',
+              className: 'mt-4 rounded-xl bg-primary-500 hover:bg-primary-600 text-white font-bold',
+            })}
+          >
+            <Users className="h-4 w-4 mr-1.5" />
+            {locale === 'bn' ? 'সকল গ্রুপ দেখুন' : 'Explore Groups'}
           </Link>
         </Card>
       </>

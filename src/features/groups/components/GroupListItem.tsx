@@ -84,13 +84,11 @@ export function GroupListItem({ group }: GroupListItemProps) {
 
       {/* Action Buttons */}
       <div className="flex items-center gap-2 shrink-0">
-        <Link href={groupUrl}>
-          <button
-            type="button"
-            className="text-xs font-bold text-primary-600 hover:underline dark:text-primary-400 px-2.5 py-1.5 rounded-xl hover:bg-[#f0f2f5] dark:hover:bg-[#3a3b3c] transition-colors cursor-pointer"
-          >
-            {locale === 'bn' ? 'দেখুন' : 'View'}
-          </button>
+        <Link
+          href={groupUrl}
+          className="text-xs font-bold text-primary-600 hover:underline dark:text-primary-400 px-2.5 py-1.5 rounded-xl hover:bg-[#f0f2f5] dark:hover:bg-[#3a3b3c] transition-colors cursor-pointer"
+        >
+          {locale === 'bn' ? 'দেখুন' : 'View'}
         </Link>
         <GroupActionButton group={group} size="sm" />
       </div>

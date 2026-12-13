@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { CheckCircle2, BookOpen, X } from 'lucide-react';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { ZakatState } from '../types/zakat.types';
@@ -56,17 +56,16 @@ export function ZakatCalculatorView() {
 
   const isAllOpen = Object.values(openSections).every(Boolean);
 
-  const [state, setState] = useState<ZakatState>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem(ZAKAT_STORAGE_KEY);
-        if (saved) {
-          return { ...DEFAULT_ZAKAT_STATE, ...JSON.parse(saved) };
-        }
-      } catch {}
-    }
-    return DEFAULT_ZAKAT_STATE;
-  });
+  const [state, setState] = useState<ZakatState>(DEFAULT_ZAKAT_STATE);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(ZAKAT_STORAGE_KEY);
+      if (saved) {
+        setState({ ...DEFAULT_ZAKAT_STATE, ...JSON.parse(saved) });
+      }
+    } catch {}
+  }, []);
 
   const results = useMemo(() => calculateZakat(state), [state]);
 

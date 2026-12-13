@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Button } from '@/components/ui/Button';
+import { buttonVariants } from '@/components/ui/Button';
 import { Container } from '@/components/layout/Container';
 import { BookX, Home } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
@@ -26,11 +26,12 @@ export default function NotFound() {
         আপনি যে পৃষ্ঠাটি খুঁজছেন তা মুছে ফেলা হয়েছে অথবা ঠিকানাটি ভুল।
       </p>
       <div className="mt-8">
-        <Link href={ROUTES.HOME}>
-          <Button className="gap-2 rounded-xl">
-            <Home className="h-4 w-4" />
-            <span>হোমে ফিরে যান</span>
-          </Button>
+        <Link
+          href={ROUTES.HOME}
+          className={buttonVariants({ className: 'gap-2 rounded-xl' })}
+        >
+          <Home className="h-4 w-4" />
+          <span>হোমে ফিরে যান</span>
         </Link>
       </div>
     </Container>

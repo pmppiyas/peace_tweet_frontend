@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Card } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonVariants } from '@/components/ui/Button';
 import { Users, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
 import { ROUTES } from '@/constants/routes';
@@ -118,14 +118,15 @@ export function GroupsEmptyState({
       </p>
 
       {current.cta && (
-        <Link href={current.cta.href} className="mt-4">
-          <Button
-            size="sm"
-            className="rounded-xl bg-primary-500 hover:bg-primary-600 text-white font-bold"
-          >
-            <Plus className="h-4 w-4 mr-1.5" />
-            {current.cta.label}
-          </Button>
+        <Link
+          href={current.cta.href}
+          className={buttonVariants({
+            size: 'sm',
+            className: 'mt-4 rounded-xl bg-primary-500 hover:bg-primary-600 text-white font-bold',
+          })}
+        >
+          <Plus className="h-4 w-4 mr-1.5" />
+          {current.cta.label}
         </Link>
       )}
 

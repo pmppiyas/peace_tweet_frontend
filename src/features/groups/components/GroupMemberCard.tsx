@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonVariants } from '@/components/ui/Button';
 import { GroupMemberItem } from '../types/groups.types';
 import { GroupMembershipBadge } from './GroupMembershipBadge';
 import { ROUTES } from '@/constants/routes';
@@ -79,15 +79,17 @@ export function GroupMemberCard({
 
       {/* Action Buttons */}
       <div className="flex items-center gap-1.5 self-end sm:self-auto">
-        <Link href={ROUTES.USER_PROFILE(member.user.username)}>
-          <Button
-            size="sm"
-            variant="secondary"
-            className="rounded-xl text-xs h-8 px-3 text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800"
-          >
-            <User className="h-3.5 w-3.5 mr-1" />
-            <span>{locale === 'bn' ? 'প্রোফাইল' : 'Profile'}</span>
-          </Button>
+        <Link
+          href={ROUTES.USER_PROFILE(member.user.username)}
+          className={buttonVariants({
+            size: 'sm',
+            variant: 'secondary',
+            className:
+              'rounded-xl text-xs h-8 px-3 text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800',
+          })}
+        >
+          <User className="h-3.5 w-3.5 mr-1" />
+          <span>{locale === 'bn' ? 'প্রোফাইল' : 'Profile'}</span>
         </Link>
 
         {/* Change Role (Owner only, not on self/owner) */}

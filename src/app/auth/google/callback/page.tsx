@@ -8,7 +8,7 @@ import { useGoogleSDK } from '@/features/auth/hooks/useGoogleSDK';
 import { usersApi } from '@/features/profile/api/users.api';
 import { useAuthStore } from '@/stores/authStore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
+import { buttonVariants } from '@/components/ui/Button';
 import { ROUTES } from '@/constants/routes';
 
 function GoogleCallbackContent() {
@@ -124,10 +124,13 @@ function GoogleCallbackContent() {
               <div className="rounded-xl bg-red-50 p-3 text-xs text-red-600 font-medium border border-red-200 dark:bg-red-950/60 dark:border-red-900 dark:text-red-300 text-center">
                 {errorMsg}
               </div>
-              <Link href={ROUTES.LOGIN} className="block w-full">
-                <Button className="w-full rounded-xl bg-primary-500 hover:bg-primary-600 text-white">
-                  Back to Sign In
-                </Button>
+              <Link
+                href={ROUTES.LOGIN}
+                className={buttonVariants({
+                  className: 'w-full rounded-xl bg-primary-500 hover:bg-primary-600 text-white',
+                })}
+              >
+                Back to Sign In
               </Link>
             </div>
           )}

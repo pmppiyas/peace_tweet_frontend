@@ -13,6 +13,7 @@ import { ToastProvider } from '@/providers/ToastProvider';
 import { Navbar } from '@/components/navigation/Navbar';
 import { MobileNav } from '@/components/navigation/MobileNav';
 import { FloatingAudioBar } from '@/features/audio/components/FloatingAudioBar';
+import { MobileComposerModal } from '@/features/feed/components/MobileComposerModal';
 import { AppSplashLoader } from '@/components/ui/AppSplashLoader';
 import { ChatDock } from '@/features/chat/components/ChatDock';
 import { PwaRegistrar } from '@/components/pwa/PwaRegistrar';
@@ -133,6 +134,7 @@ export default function RootLayout({
                       <Suspense fallback={null}>
                         <MobileNav />
                       </Suspense>
+                      <MobileComposerModal />
                       <ChatDock />
                       <PwaRegistrar />
                     </ToastProvider>

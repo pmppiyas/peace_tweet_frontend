@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { User as UserIcon } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonVariants } from '@/components/ui/Button';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserProfile } from '@/features/friends/hooks/useFriendshipStatus';
@@ -135,10 +135,11 @@ export function PublicProfileView({ username }: PublicProfileViewProps) {
             <Button variant="outline" size="sm" onClick={() => refetch()}>
               {locale === 'bn' ? 'আবার চেষ্টা করুন' : 'Try Again'}
             </Button>
-            <Link href={ROUTES.HOME}>
-              <Button variant="primary" size="sm">
-                {locale === 'bn' ? 'হোম পেজে যান' : 'Go Home'}
-              </Button>
+            <Link
+              href={ROUTES.HOME}
+              className={buttonVariants({ variant: 'primary', size: 'sm' })}
+            >
+              {locale === 'bn' ? 'হোম পেজে যান' : 'Go Home'}
             </Link>
           </div>
         </Card>

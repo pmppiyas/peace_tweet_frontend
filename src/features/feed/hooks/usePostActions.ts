@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient, InfiniteData } from '@tanstack/react-query';
 import { feedApi } from '../api/feed.api';
-import { CreatePostInput, FeedItem, FeedResponse } from '../types/feed.types';
+import { CreatePostInput, FeedItem, FeedResponse, UpdatePostInput } from '../types/feed.types';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
 import { ROUTES } from '@/constants/routes';
@@ -311,15 +311,46 @@ export function usePostActions() {
     },
   });
 
+  const updatePostMutation = useMutation({
+    mutationFn: async ({
+      postId,
+      input,
+    }: {
+      postId: string;
+      input: UpdatePostInput;
+    }) => {
+      return feedApi.updatePost(postId, input);
+    },
+    onSuccess: (response, { postId, input }) => {
+      const updated = response?.data;
+      updateFeedCache(postId, (existing) => ({
+        ...existing,
+        ...(updated || {}),
+        content: updated?.content ?? input.content ?? existing.content,
+        mediaLayout:
+          updated?.mediaLayout ?? input.mediaLayout ?? existing.mediaLayout,
+        bloodRequest:
+          updated?.bloodRequest ?? existing.bloodRequest,
+        dua: updated?.dua ?? existing.dua,
+        author: updated?.author ?? existing.author,
+      }));
+      queryClient.invalidateQueries({ queryKey: ['feed'] });
+      queryClient.invalidateQueries({ queryKey: ['groups'] });
+      queryClient.invalidateQueries({ queryKey: ['post', postId] });
+    },
+  });
+
   return {
     toggleReaction: (postId: string, currentStatus: boolean) =>
       reactMutation.mutate({ postId, hasReacted: currentStatus }),
     toggleSave: (postId: string, currentStatus: boolean) =>
       saveMutation.mutate({ postId, hasSaved: currentStatus }),
     createPost: createPostMutation.mutateAsync,
+    updatePost: updatePostMutation.mutateAsync,
     // Uses mutate (not mutateAsync) so failures are handled in onError and never become unhandled rejections
     deletePost: (postId: string) => deletePostMutation.mutate(postId),
     isCreatingPost: createPostMutation.isPending,
+    isUpdatingPost: updatePostMutation.isPending,
     isDeletingPost: deletePostMutation.isPending,
   };
 }

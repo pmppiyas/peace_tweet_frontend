@@ -302,11 +302,15 @@ export function RedeemView() {
                               previewItem.previewType === 'PROFILE_THEME'
                                 ? {
                                     borderColor: previewItem.accentColor,
-                                    backgroundColor: `${previewItem.accentColor}12`,
                                   }
                                 : undefined
                             }
-                            className="rounded-2xl border border-[#e4e6eb] dark:border-[#3a3b3c] bg-[#f8fafc] dark:bg-[#18191a] p-4 flex items-center justify-between gap-4"
+                            className={cn(
+                              'rounded-2xl border p-4 flex items-center justify-between gap-4',
+                              previewItem.previewType === 'PROFILE_THEME'
+                                ? 'noor-profile-theme'
+                                : 'border-[#e4e6eb] dark:border-[#3a3b3c] bg-[#f8fafc] dark:bg-[#18191a]'
+                            )}
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <div
@@ -552,6 +556,17 @@ export function RedeemView() {
                                             : 'Verify →'}
                                         </Link>
                                       )}
+                                    </div>
+                                  ) : null}
+
+                                  {item.code === 'EMERALD_AVATAR_FRAME' ? (
+                                    <div className="flex items-center gap-2">
+                                      <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                      <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                                        {locale === 'bn'
+                                          ? 'শুধুমাত্র অনলাইনে থাকলে দৃশ্যমান (অফলাইনে লুকানো থাকবে)'
+                                          : 'Visible only while online (hidden when offline)'}
+                                      </span>
                                     </div>
                                   ) : null}
 

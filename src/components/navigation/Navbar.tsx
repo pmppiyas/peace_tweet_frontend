@@ -124,6 +124,8 @@ export function Navbar() {
     'feedback',
     'notifications',
     'privacy',
+    'points',
+    'redeem',
   ]);
 
   const firstPathSegment = pathname.slice(1).split('/')[0]?.toLowerCase() || '';

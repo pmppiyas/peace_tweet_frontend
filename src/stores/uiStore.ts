@@ -1,4 +1,20 @@
 import { create } from 'zustand';
+import { PostType } from '@/features/feed/types/feed.types';
+
+export type ComposerMode = 'TEXT' | 'DUA' | 'BLOOD_REQUEST';
+export type ComposerAction = 'photo' | 'feeling' | null;
+
+export interface ComposerGroupContext {
+  id: string;
+  name: string;
+  slug?: string;
+}
+
+export interface OpenComposerOptions {
+  mode?: ComposerMode;
+  action?: ComposerAction;
+  group?: ComposerGroupContext | null;
+}
 
 interface UiState {
   isSidebarOpen: boolean;
@@ -9,6 +25,9 @@ interface UiState {
   isPostUploadSuccess: boolean;
   postSuccessMessage?: string;
   isMobileComposerOpen: boolean;
+  composerInitialMode: ComposerMode;
+  composerInitialAction: ComposerAction;
+  composerGroupContext: ComposerGroupContext | null;
   isMenuDrawerOpen: boolean;
   toggleSidebar: () => void;
   setSidebarOpen: (isOpen: boolean) => void;
@@ -18,6 +37,8 @@ interface UiState {
   setIsUploadingPost: (isUploadingPost: boolean, message?: string) => void;
   triggerPostSuccess: (message?: string) => void;
   setMobileComposerOpen: (isOpen: boolean) => void;
+  openComposer: (options?: OpenComposerOptions) => void;
+  closeComposer: () => void;
 }
 
 export const useUiStore = create<UiState>((set) => ({
@@ -29,6 +50,9 @@ export const useUiStore = create<UiState>((set) => ({
   isPostUploadSuccess: false,
   postSuccessMessage: undefined,
   isMobileComposerOpen: false,
+  composerInitialMode: 'TEXT',
+  composerInitialAction: null,
+  composerGroupContext: null,
   isMenuDrawerOpen: false,
 
   toggleSidebar: () =>
@@ -45,5 +69,31 @@ export const useUiStore = create<UiState>((set) => ({
       set({ isPostUploadSuccess: false, postSuccessMessage: undefined });
     }, 4000);
   },
-  setMobileComposerOpen: (isMobileComposerOpen) => set({ isMobileComposerOpen }),
+  setMobileComposerOpen: (isMobileComposerOpen) =>
+    set((state) => ({
+      isMobileComposerOpen,
+      ...(isMobileComposerOpen
+        ? {}
+        : {
+            composerInitialMode: 'TEXT',
+            composerInitialAction: null,
+            composerGroupContext: null,
+          }),
+    })),
+  openComposer: (options) =>
+    set({
+      isMobileComposerOpen: true,
+      composerInitialMode: options?.mode || 'TEXT',
+      composerInitialAction: options?.action || null,
+      composerGroupContext: options?.group || null,
+    }),
+  closeComposer: () =>
+    set({
+      isMobileComposerOpen: false,
+      composerInitialMode: 'TEXT',
+      composerInitialAction: null,
+      composerGroupContext: null,
+    }),
 }));
+
+export type { PostType };

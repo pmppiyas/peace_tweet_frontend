@@ -4,11 +4,12 @@ import { Locale, LOCALES } from '@/locales';
 interface LanguageState {
   locale: Locale;
   setLocale: (locale: Locale) => void;
+  hydrateLocale: () => void;
 }
 
 const STORAGE_KEY = 'peacetweet_locale';
 
-const getInitialLocale = (): Locale => {
+const readSavedLocale = (): Locale => {
   if (typeof window === 'undefined') return 'en';
   try {
     const saved = localStorage.getItem(STORAGE_KEY) as Locale;
@@ -22,7 +23,12 @@ const getInitialLocale = (): Locale => {
 };
 
 export const useLanguageStore = create<LanguageState>((set) => ({
-  locale: getInitialLocale(),
+  // Keep initial SSR & client hydration state deterministic ('en'); LanguageProvider hydrates after mount.
+  locale: 'en',
+  hydrateLocale: () => {
+    const saved = readSavedLocale();
+    set((state) => (state.locale === saved ? state : { locale: saved }));
+  },
   setLocale: (locale: Locale) => {
     try {
       if (typeof window !== 'undefined') {

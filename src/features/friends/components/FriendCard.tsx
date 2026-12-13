@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { UserMinus, User, MessageCircle } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonVariants } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { ROUTES } from '@/constants/routes';
 import { useLanguage } from '@/providers/LanguageProvider';
@@ -123,15 +123,17 @@ export function FriendCard({ friend }: FriendCardProps) {
                 </Button>
 
                 <div className="flex items-center gap-2">
-                  <Link href={profileUrl} className="flex-1">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="w-full font-bold text-xs h-8 rounded-xl bg-[#e4e6eb] hover:bg-[#d8dadf] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#050505] dark:text-[#e4e6eb]"
-                    >
-                      <User className="mr-1 h-3.5 w-3.5" />
-                      <span>{locale === 'bn' ? 'প্রোফাইল' : 'Profile'}</span>
-                    </Button>
+                  <Link
+                    href={profileUrl}
+                    className={buttonVariants({
+                      variant: 'secondary',
+                      size: 'sm',
+                      className:
+                        'flex-1 font-bold text-xs h-8 rounded-xl bg-[#e4e6eb] hover:bg-[#d8dadf] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#050505] dark:text-[#e4e6eb]',
+                    })}
+                  >
+                    <User className="mr-1 h-3.5 w-3.5" />
+                    <span>{locale === 'bn' ? 'প্রোফাইল' : 'Profile'}</span>
                   </Link>
 
                   <Button

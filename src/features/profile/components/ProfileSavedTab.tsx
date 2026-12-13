@@ -7,7 +7,7 @@ import { useLanguage } from '@/providers/LanguageProvider';
 import { useDebounce } from '@/hooks/useDebounce';
 import { BookmarkList } from '@/features/bookmark/components/BookmarkList';
 import { ProfileTabHeader } from './ProfileTabHeader';
-import { Button } from '@/components/ui/Button';
+import { buttonVariants } from '@/components/ui/Button';
 import { ROUTES } from '@/constants/routes';
 
 export function ProfileSavedTab() {
@@ -30,11 +30,16 @@ export function ProfileSavedTab() {
         onSearchChange={setSearch}
         searchPlaceholder={locale === 'bn' ? 'বুকমার্ক খুঁজুন...' : 'Search bookmarks...'}
         action={
-          <Link href={ROUTES.CATEGORIES}>
-            <Button size="sm" variant="outline" className="rounded-xl gap-1.5 text-xs font-bold whitespace-nowrap">
-              <Compass className="h-3.5 w-3.5" />
-              <span>{locale === 'bn' ? 'দোয়া খুঁজুন' : 'Explore Duas'}</span>
-            </Button>
+          <Link
+            href={ROUTES.CATEGORIES}
+            className={buttonVariants({
+              size: 'sm',
+              variant: 'outline',
+              className: 'rounded-xl gap-1.5 text-xs font-bold whitespace-nowrap',
+            })}
+          >
+            <Compass className="h-3.5 w-3.5" />
+            <span>{locale === 'bn' ? 'দোয়া খুঁজুন' : 'Explore Duas'}</span>
           </Link>
         }
       />

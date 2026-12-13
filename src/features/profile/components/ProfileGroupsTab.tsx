@@ -8,7 +8,7 @@ import { useMyGroups } from '@/features/groups/hooks/useMyGroups';
 import { GroupList } from '@/features/groups/components/GroupList';
 import { UserProfileResponse } from '@/features/friends/types/friends.types';
 import { User } from '@/types/user.types';
-import { Button } from '@/components/ui/Button';
+import { buttonVariants } from '@/components/ui/Button';
 import { ROUTES } from '@/constants/routes';
 
 export interface ProfileGroupsTabProps {
@@ -62,11 +62,15 @@ export function ProfileGroupsTab({ targetUser }: ProfileGroupsTabProps = {}) {
       </div>
 
       {!targetUser && (
-        <Link href={ROUTES.GROUPS.CREATE}>
-          <Button size="sm" className="rounded-xl gap-1 text-xs font-bold whitespace-nowrap shadow-xs">
-            <Plus className="h-3.5 w-3.5" />
-            <span>{locale === 'bn' ? 'নতুন গ্রুপ' : 'Create'}</span>
-          </Button>
+        <Link
+          href={ROUTES.GROUPS.CREATE}
+          className={buttonVariants({
+            size: 'sm',
+            className: 'rounded-xl gap-1 text-xs font-bold whitespace-nowrap shadow-xs',
+          })}
+        >
+          <Plus className="h-3.5 w-3.5" />
+          <span>{locale === 'bn' ? 'নতুন গ্রুপ' : 'Create'}</span>
         </Link>
       )}
     </div>

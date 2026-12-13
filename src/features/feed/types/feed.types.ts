@@ -50,7 +50,7 @@ export interface FeedItem {
   type: PostType;
   content: string | null;
   mediaUrls?: string[];
-  mediaLayout?: 'COLLAGE' | 'SWIPE';
+  mediaLayout?: 'COLLAGE' | 'SWIPE' | string | null;
   feeling?: string | null;
   createdAt: string;
   visibility?: PostVisibility;
@@ -91,7 +91,7 @@ export interface CreatePostInput {
   type: PostType;
   content?: string;
   mediaUrls?: string[];
-  mediaLayout?: 'COLLAGE' | 'SWIPE';
+  mediaLayout?: 'COLLAGE' | 'SWIPE' | string | null;
   feeling?: string;
   duaId?: string;
   duaData?: {
@@ -110,7 +110,7 @@ export interface CreatePostInput {
 export interface UpdatePostInput {
   content?: string;
   mediaUrls?: string[];
-  mediaLayout?: 'COLLAGE' | 'SWIPE';
+  mediaLayout?: 'COLLAGE' | 'SWIPE' | string | null;
   feeling?: string;
   visibility?: PostVisibility;
   status?: PostStatus;

@@ -109,3 +109,152 @@ export function formatLocationString({
 
   return parts.join(', ');
 }
+
+/**
+ * Intelligent matcher from user profile location info into cascading Geo format.
+ */
+export function matchUserLocationToGeo(
+  user?: {
+    country?: string | null;
+    countryCode?: string | null;
+    state?: string | null;
+    city?: string | null;
+    location?: string | null;
+  } | null,
+): {
+  country: string;
+  countryCode: string;
+  state: string;
+  city: string;
+  location: string;
+  divisionId?: string;
+  districtId?: string;
+  upazilaId?: string;
+} {
+  const emptyResult = {
+    country: user?.country || 'Bangladesh',
+    countryCode: user?.countryCode || 'BD',
+    state: '',
+    city: '',
+    location: '',
+    divisionId: undefined,
+    districtId: undefined,
+    upazilaId: undefined,
+  };
+
+  if (!user) return emptyResult;
+
+  const rawLocation = (user.location || '').trim();
+  const rawCity = (user.city || '').trim();
+  const rawState = (user.state || '').trim();
+
+  if (!rawLocation && !rawCity && !rawState) {
+    return emptyResult;
+  }
+
+  const normalize = (str: string) =>
+    str.toLowerCase().replace(/[^a-z0-9\u0980-\u09FF]/g, '');
+
+  const normLocation = normalize(rawLocation);
+  const normCity = normalize(rawCity);
+  const normState = normalize(rawState);
+
+  const matchesName = (
+    target: string,
+    name: string,
+    bnName: string,
+    aliases: string[] = [],
+  ) => {
+    if (!target) return false;
+    const nName = normalize(name);
+    const nBn = normalize(bnName);
+    if (
+      target === nName ||
+      target === nBn ||
+      target.includes(nName) ||
+      target.includes(nBn)
+    ) {
+      return true;
+    }
+    return aliases.some(
+      (a) => target === normalize(a) || target.includes(normalize(a)),
+    );
+  };
+
+  let foundDistrict: District | undefined;
+  let foundDivision: Division | undefined;
+  let foundUpazila: Upazila | undefined;
+
+  const districtAliases: Record<string, string[]> = {
+    Chittagong: ['Chattogram'],
+    Chattogram: ['Chittagong'],
+    Barisal: ['Barishal'],
+    Barishal: ['Barisal'],
+    Bogra: ['Bogura'],
+    Bogura: ['Bogra'],
+    Comilla: ['Cumilla'],
+    Cumilla: ['Comilla'],
+    Jessore: ['Jashore'],
+    Jashore: ['Jessore'],
+  };
+
+  for (const d of bangladeshGeo.districts) {
+    const aliases = districtAliases[d.name] || [];
+    if (
+      (normCity && matchesName(normCity, d.name, d.bn_name, aliases)) ||
+      (normLocation && matchesName(normLocation, d.name, d.bn_name, aliases)) ||
+      (normState && matchesName(normState, d.name, d.bn_name, aliases))
+    ) {
+      foundDistrict = d;
+      break;
+    }
+  }
+
+  if (foundDistrict) {
+    foundDivision = getDivisionById(foundDistrict.division_id);
+
+    if (normLocation) {
+      const upazilasInDist = getUpazilasByDistrict(foundDistrict.id);
+      for (const u of upazilasInDist) {
+        if (matchesName(normLocation, u.name, u.bn_name)) {
+          foundUpazila = u;
+          break;
+        }
+      }
+    }
+  } else {
+    const divisionAliases: Record<string, string[]> = {
+      Chattagram: ['Chittagong'],
+      Barisal: ['Barishal'],
+    };
+
+    for (const div of bangladeshGeo.divisions) {
+      const aliases = divisionAliases[div.name] || [];
+      if (
+        (normState && matchesName(normState, div.name, div.bn_name, aliases)) ||
+        (normLocation &&
+          matchesName(normLocation, div.name, div.bn_name, aliases)) ||
+        (normCity && matchesName(normCity, div.name, div.bn_name, aliases))
+      ) {
+        foundDivision = div;
+        break;
+      }
+    }
+  }
+
+  const finalLocation =
+    rawLocation ||
+    (foundDistrict ? foundDistrict.name : '') ||
+    (foundDivision ? foundDivision.name : '');
+
+  return {
+    country: user.country || 'Bangladesh',
+    countryCode: user.countryCode || 'BD',
+    state: foundDivision ? foundDivision.name : rawState || '',
+    city: foundDistrict ? foundDistrict.name : rawCity || '',
+    location: finalLocation,
+    divisionId: foundDivision ? String(foundDivision.id) : undefined,
+    districtId: foundDistrict ? String(foundDistrict.id) : undefined,
+    upazilaId: foundUpazila ? String(foundUpazila.id) : undefined,
+  };
+}

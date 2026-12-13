@@ -15,7 +15,7 @@ import { usersApi } from '../api/users.api';
 import { uploadsApi } from '@/features/uploads/api/uploads.api';
 import { CONVERSATIONS_QUERY_KEY, ConversationItem } from '@/features/chat';
 import { PostComposer } from '@/features/feed/components/PostComposer';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonVariants } from '@/components/ui/Button';
 import {
   Mail,
   Calendar,
@@ -74,7 +74,15 @@ const formatBloodGroup = (bg?: BloodGroup | null) => {
 };
 
 export interface ProfileViewProps {
-  activeSubTab?: 'overview' | 'post' | 'posts' | 'friend' | 'friends' | 'group' | 'groups' | 'saved';
+  activeSubTab?:
+    | 'overview'
+    | 'post'
+    | 'posts'
+    | 'friend'
+    | 'friends'
+    | 'group'
+    | 'groups'
+    | 'saved';
   isViewAs?: boolean;
   targetUser?: UserProfileResponse | User | null;
   baseUrl?: string;
@@ -93,8 +101,13 @@ export function ProfileView({
   const { setUser } = useAuthStore();
   const { locale } = useLanguage();
   const openChat = useChatStore((state) => state.openChat);
+  const isUserOnline = useChatStore((state) => state.isUserOnline);
 
-  const rawTab = (activeSubTab || searchParams?.get('tab') || 'overview').toLowerCase();
+  const rawTab = (
+    activeSubTab ||
+    searchParams?.get('tab') ||
+    'overview'
+  ).toLowerCase();
   const currentTab: 'overview' | 'post' | 'friend' | 'group' | 'saved' =
     rawTab === 'posts' || rawTab === 'post'
       ? 'post'
@@ -109,10 +122,11 @@ export function ProfileView({
   const displayUser = targetUser || authUser;
   const isOwner = Boolean(
     !targetUser ||
-      (authUser &&
-        targetUser &&
-        (authUser.id === targetUser.id ||
-          authUser.username?.toLowerCase() === targetUser.username?.toLowerCase()))
+    (authUser &&
+      targetUser &&
+      (authUser.id === targetUser.id ||
+        authUser.username?.toLowerCase() ===
+          targetUser.username?.toLowerCase()))
   );
   const isViewAs =
     !isOwner || (isViewAsProp ?? searchParams?.get('view_as') === 'true');
@@ -139,7 +153,9 @@ export function ProfileView({
   const [copiedProfileLink, setCopiedProfileLink] = useState(false);
   const [showCoverMenu, setShowCoverMenu] = useState(false);
   const [isCoverEditorOpen, setIsCoverEditorOpen] = useState(false);
-  const [coverEditorImageSrc, setCoverEditorImageSrc] = useState<string | null>(null);
+  const [coverEditorImageSrc, setCoverEditorImageSrc] = useState<string | null>(
+    null
+  );
 
   const buildTabUrl = (tab?: string) => {
     const params = new URLSearchParams();
@@ -191,9 +207,9 @@ export function ProfileView({
     Boolean(displayUser.bio?.trim()),
     Boolean(
       displayUser.location?.trim() ||
-        displayUser.city?.trim() ||
-        displayUser.state?.trim() ||
-        displayUser.country?.trim()
+      displayUser.city?.trim() ||
+      displayUser.state?.trim() ||
+      displayUser.country?.trim()
     ),
     Boolean(displayUser.bloodGroup),
     Boolean(displayUser.emailVerified),
@@ -319,7 +335,8 @@ export function ProfileView({
 
     if (isMobile) {
       const cachedConvs =
-        queryClient.getQueryData<ConversationItem[]>(CONVERSATIONS_QUERY_KEY) || [];
+        queryClient.getQueryData<ConversationItem[]>(CONVERSATIONS_QUERY_KEY) ||
+        [];
       const existing = cachedConvs.find((c) => {
         const p = c.otherUser || c.participant;
         return (
@@ -330,7 +347,9 @@ export function ProfileView({
       });
 
       if (existing?.id) {
-        router.push(`/messages?conversationId=${existing.id}`, { scroll: false });
+        router.push(`/messages?conversationId=${existing.id}`, {
+          scroll: false,
+        });
       } else {
         router.push(`/messages?userId=${displayUser.id}`, { scroll: false });
       }
@@ -358,6 +377,10 @@ export function ProfileView({
       }
     }
   };
+
+  const hasEmeraldFrame =
+    (displayUser as any).activeAvatarFrame === 'EMERALD_AVATAR_FRAME' &&
+    isUserOnline(displayUser.id);
 
   return (
     <div className="space-y-0 sm:space-y-4 bg-white dark:bg-[#242526] sm:bg-transparent sm:dark:bg-transparent min-h-screen">
@@ -395,15 +418,14 @@ export function ProfileView({
       {/* 1. Profile Hero Card */}
       <div
         className={cn(
-          'relative z-20 rounded-none sm:rounded-2xl border-0 border-b sm:border border-[#e4e6eb] dark:border-[#393a3b] shadow-none sm:shadow-2xs transition-colors',
+          'relative z-20 rounded-none sm:rounded-2xl border-0 border-b sm:border shadow-none sm:shadow-2xs transition-colors',
           (displayUser as any).activeProfileTheme === 'NOOR_PROFILE_THEME'
-            ? 'bg-gradient-to-b from-violet-50/75 via-white to-white dark:from-violet-950/30 dark:via-[#242526] dark:to-[#242526]'
-            : 'bg-white dark:bg-[#242526]'
+            ? 'noor-profile-theme border-violet-300/70 dark:border-violet-500/35'
+            : 'border-[#e4e6eb] dark:border-[#393a3b] bg-white dark:bg-[#242526]'
         )}
       >
         {/* Cover Photo Banner */}
         <div className="relative h-44 sm:h-56 md:h-64 lg:h-72 xl:h-80 2xl:h-96 rounded-none sm:rounded-t-2xl bg-gradient-to-r from-emerald-800 via-teal-700 to-primary-800 overflow-hidden">
-
           {/* Floating Mobile Back Button */}
           <Link
             href={ROUTES.HOME}
@@ -477,7 +499,9 @@ export function ProfileView({
                       className="flex items-center gap-2.5 px-3 py-2 text-xs font-bold rounded-xl text-[#050505] dark:text-[#e4e6eb] hover:bg-[#f0f2f5] dark:hover:bg-[#3a3b3c] transition-colors w-full text-left cursor-pointer"
                     >
                       <Camera className="h-4 w-4 text-primary-600 dark:text-primary-400" />
-                      <span>{locale === 'bn' ? 'নতুন ছবি আপলোড' : 'Upload Photo'}</span>
+                      <span>
+                        {locale === 'bn' ? 'নতুন ছবি আপলোড' : 'Upload Photo'}
+                      </span>
                     </button>
 
                     <button
@@ -486,7 +510,9 @@ export function ProfileView({
                       className="flex items-center gap-2.5 px-3 py-2 text-xs font-bold rounded-xl text-[#050505] dark:text-[#e4e6eb] hover:bg-[#f0f2f5] dark:hover:bg-[#3a3b3c] transition-colors w-full text-left cursor-pointer"
                     >
                       <Move className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                      <span>{locale === 'bn' ? 'পজিশন পরিবর্তন' : 'Reposition'}</span>
+                      <span>
+                        {locale === 'bn' ? 'পজিশন পরিবর্তন' : 'Reposition'}
+                      </span>
                     </button>
                   </div>
                 </>
@@ -510,15 +536,14 @@ export function ProfileView({
             <div
               className={cn(
                 'relative h-[120px] w-[120px] sm:h-[152px] sm:w-[152px] md:h-[168px] md:w-[168px] rounded-full p-[4px] shadow-xl ring-1',
-                (displayUser as any).activeAvatarFrame === 'EMERALD_AVATAR_FRAME'
+                hasEmeraldFrame
                   ? 'ring-4 ring-emerald-400/80 dark:ring-emerald-400/70'
                   : 'ring-black/10 dark:ring-white/15'
               )}
               style={{
-                background:
-                  (displayUser as any).activeAvatarFrame === 'EMERALD_AVATAR_FRAME'
-                    ? 'linear-gradient(135deg, #10b981 0%, #34d399 50%, #059669 100%)'
-                    : `linear-gradient(to right, #16a34a 0% ${profileCompletionPct}%, #ffffff ${profileCompletionPct}% 100%)`,
+                background: hasEmeraldFrame
+                  ? 'linear-gradient(135deg, #10b981 0%, #34d399 50%, #059669 100%)'
+                  : `linear-gradient(to right, #16a34a 0% ${profileCompletionPct}%, #ffffff ${profileCompletionPct}% 100%)`,
               }}
               title={
                 locale === 'bn'
@@ -660,12 +685,14 @@ export function ProfileView({
               ))}
 
             {/* Friendship Status Badge on Another User's Profile */}
-            {!isOwner && relationshipStatus !== 'NONE' && relationshipStatus !== 'SELF' && (
-              <FriendshipStatusBadge
-                status={relationshipStatus}
-                className="cursor-pointer select-none hover:brightness-95 dark:hover:brightness-110 transition-all"
-              />
-            )}
+            {!isOwner &&
+              relationshipStatus !== 'NONE' &&
+              relationshipStatus !== 'SELF' && (
+                <FriendshipStatusBadge
+                  status={relationshipStatus}
+                  className="cursor-pointer select-none hover:brightness-95 dark:hover:brightness-110 transition-all"
+                />
+              )}
           </div>
 
           {/* Bio Section (Centered) */}
@@ -738,43 +765,49 @@ export function ProfileView({
           {/* Action Buttons (Centered) */}
           {isOwner && !isViewAs ? (
             <div className="mt-3.5 flex items-center justify-center gap-2.5">
-              <Link href={ROUTES.SETTINGS}>
-                <Button
-                  size="sm"
-                  className="rounded-xl px-4 py-2 gap-1.5 text-xs font-bold shadow-xs"
-                >
-                  <Edit3 className="h-3.5 w-3.5" />
-                  <span>
-                    {locale === 'bn' ? 'প্রোফাইল সম্পাদনা' : 'Edit Profile'}
-                  </span>
-                </Button>
+              <Link
+                href={ROUTES.SETTINGS}
+                className={buttonVariants({
+                  size: 'sm',
+                  className:
+                    'rounded-xl px-4 py-2 gap-1.5 text-xs font-bold shadow-xs',
+                })}
+              >
+                <Edit3 className="h-3.5 w-3.5" />
+                <span>
+                  {locale === 'bn' ? 'প্রোফাইল সম্পাদনা' : 'Edit Profile'}
+                </span>
               </Link>
 
-              <Link href={ROUTES.SETTINGS}>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="rounded-xl px-4 py-2 gap-1.5 text-xs font-bold border-[#e4e6eb] dark:border-[#393a3b]"
-                  title="Settings"
-                >
-                  <Settings className="h-3.5 w-3.5" />
-                  <span>{locale === 'bn' ? 'সেটিংস' : 'Settings'}</span>
-                </Button>
+              <Link
+                href={ROUTES.SETTINGS}
+                title="Settings"
+                className={buttonVariants({
+                  size: 'sm',
+                  variant: 'outline',
+                  className:
+                    'rounded-xl px-4 py-2 gap-1.5 text-xs font-bold border-[#e4e6eb] dark:border-[#393a3b]',
+                })}
+              >
+                <Settings className="h-3.5 w-3.5" />
+                <span>{locale === 'bn' ? 'সেটিংস' : 'Settings'}</span>
               </Link>
             </div>
           ) : isOwner && isViewAs ? (
             <div className="mt-3.5 flex items-center justify-center gap-2.5">
-              <Link href={exitViewAsUrl}>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="rounded-xl px-4 py-2 gap-1.5 text-xs font-bold border-primary-300 text-primary-700 dark:border-primary-800 dark:text-primary-300 bg-primary-50/50 dark:bg-primary-950/30 hover:bg-primary-100 dark:hover:bg-primary-900/40"
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                  <span>
-                    {locale === 'bn' ? 'ভিউ এজ বন্ধ করুন' : 'Exit View As'}
-                  </span>
-                </Button>
+              <Link
+                href={exitViewAsUrl}
+                className={buttonVariants({
+                  size: 'sm',
+                  variant: 'outline',
+                  className:
+                    'rounded-xl px-4 py-2 gap-1.5 text-xs font-bold border-primary-300 text-primary-700 dark:border-primary-800 dark:text-primary-300 bg-primary-50/50 dark:bg-primary-950/30 hover:bg-primary-100 dark:hover:bg-primary-900/40',
+                })}
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>
+                  {locale === 'bn' ? 'ভিউ এজ বন্ধ করুন' : 'Exit View As'}
+                </span>
               </Link>
             </div>
           ) : (
@@ -1013,7 +1046,6 @@ export function ProfileView({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 sm:gap-4 items-start">
           {/* Left Column: Intro & Summary Cards */}
           <div className="lg:col-span-5 xl:col-span-4 2xl:col-span-4 space-y-0 sm:space-y-4 divide-y divide-[#e4e6eb] dark:divide-[#393a3b] sm:divide-y-0">
-
             {/* Intro Card */}
             <div className="rounded-none sm:rounded-2xl border-0 border-b sm:border border-[#e4e6eb] bg-white px-3.5 py-3 sm:p-5 shadow-none sm:shadow-2xs dark:border-[#393a3b] dark:bg-[#242526] space-y-3 sm:space-y-3.5">
               <h2 className="text-base font-bold text-[#050505] dark:text-white">
@@ -1025,8 +1057,9 @@ export function ProfileView({
                   <div className="flex items-center gap-2.5 text-[#050505] dark:text-[#e4e6eb]">
                     <AtSign className="h-4 w-4 text-primary-500 shrink-0" />
                     <span>
-                      {locale === 'bn' ? 'ইউজারনেম:' : 'Username:'}{' '}
-                      <strong className="font-bold">@{displayUser.username}</strong>
+                      <strong className="font-bold">
+                        @{displayUser.username}
+                      </strong>
                     </span>
                   </div>
                 )}
@@ -1082,17 +1115,9 @@ export function ProfileView({
                     <MapPin className="h-4 w-4 text-primary-500 shrink-0" />
                     <span>
                       {locale === 'bn' ? 'বাসস্থান:' : 'Lives in:'}{' '}
-                      <strong className="font-bold">{displayUser.location}</strong>
-                    </span>
-                  </div>
-                )}
-
-                {displayUser.email && (
-                  <div className="flex items-center gap-2.5 text-[#050505] dark:text-[#e4e6eb]">
-                    <Mail className="h-4 w-4 text-primary-500 shrink-0" />
-                    <span className="truncate">
-                      {locale === 'bn' ? 'ইমেইল:' : 'Email:'}{' '}
-                      <strong className="font-bold">{displayUser.email}</strong>
+                      <strong className="font-bold">
+                        {displayUser.location}
+                      </strong>
                     </span>
                   </div>
                 )}
@@ -1125,15 +1150,19 @@ export function ProfileView({
               </div>
 
               {isOwner && !isViewAs && (
-                <Link href={ROUTES.SETTINGS} className="block pt-1">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full rounded-xl text-xs font-bold border-[#e4e6eb] dark:border-[#393a3b]"
+                <div className="pt-1">
+                  <Link
+                    href={ROUTES.SETTINGS}
+                    className={buttonVariants({
+                      variant: 'outline',
+                      size: 'sm',
+                      className:
+                        'w-full rounded-xl text-xs font-bold border-[#e4e6eb] dark:border-[#393a3b]',
+                    })}
                   >
                     {locale === 'bn' ? 'বিবরণ সম্পাদনা করুন' : 'Edit Details'}
-                  </Button>
-                </Link>
+                  </Link>
+                </div>
               )}
             </div>
 
@@ -1280,7 +1309,6 @@ export function ProfileView({
 
           {/* Right Column: Post Composer & Timeline */}
           <div className="lg:col-span-7 xl:col-span-8 2xl:col-span-8 space-y-0 sm:space-y-4 divide-y divide-[#e4e6eb] dark:divide-[#393a3b] sm:divide-y-0">
-
             {/* Post Composer (Hidden in View As mode or when not owner) */}
             {isOwner && !isViewAs && (
               <div className="bg-white dark:bg-[#242526] rounded-none sm:rounded-2xl border-0 border-b sm:border border-[#e4e6eb] dark:border-[#393a3b] shadow-none sm:shadow-2xs overflow-hidden">

@@ -1,70 +1,86 @@
+/* eslint-disable @next/next/no-img-element */
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   X,
-  Send,
-  Image as ImageIcon,
-  Smile,
-  BookOpen,
-  Droplet,
-  PenTool,
-  Loader2,
   AlertCircle,
   Globe,
-  Sparkles,
+  Users,
+  ChevronDown,
 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { usePostActions } from '../hooks/usePostActions';
 import { uploadsApi } from '@/features/uploads/api/uploads.api';
-import { PostType } from '../types/feed.types';
-import { BloodGroup } from '@/types/user.types';
-import { BloodRequestUrgency } from '@/features/blood/types/blood.types';
+import { groupsApi } from '@/features/groups/api/groups.api';
+import { groupsKeys } from '@/features/groups/hooks/query-keys';
 import { useLanguage } from '@/providers/LanguageProvider';
-import { useUiStore } from '@/stores/uiStore';
-import { FEELINGS, getFeelingById } from '../constants/feelings';
+import { useToast } from '@/providers/ToastProvider';
+import { useUiStore, ComposerMode } from '@/stores/uiStore';
+import { getFeelingById } from '../constants/feelings';
+import {
+  PostBackgroundOption,
+  POST_BACKGROUND_PREFIX,
+} from '../constants/postBackgrounds';
 import { soundEffects } from '@/lib/sound/soundEffects';
 import { cn } from '@/lib/utils/cn';
 import {
   MobileTextComposer,
   MobileDuaComposer,
   MobileBloodComposer,
-  BLOOD_GROUPS,
-  URGENCIES,
+  ComposerHeader,
+  ComposerBottomBar,
+  ComposerFeelingsModal,
+  ComposerBackgroundSheetModal,
+  useBloodComposerForm,
 } from './composer';
 
-interface MobileComposerModalProps {
-  isOpen: boolean;
-  onClose: () => void;
+export interface MobileComposerModalProps {
+  isOpen?: boolean;
+  onClose?: () => void;
 }
 
 export function MobileComposerModal({
-  isOpen,
-  onClose,
-}: MobileComposerModalProps) {
+  isOpen: propIsOpen,
+  onClose: propOnClose,
+}: MobileComposerModalProps = {}) {
+  const queryClient = useQueryClient();
   const { user } = useAuth();
-  const { createPost, isCreatingPost } = usePostActions();
-  const { setIsUploadingPost, triggerPostSuccess, isUploadingPost } =
-    useUiStore();
+  const { createPost } = usePostActions();
+  const { showToast } = useToast();
+  const {
+    isMobileComposerOpen,
+    composerInitialMode,
+    composerInitialAction,
+    composerGroupContext,
+    closeComposer,
+    setIsUploadingPost,
+    triggerPostSuccess,
+  } = useUiStore();
   const { locale } = useLanguage();
+
+  const isOpen = propIsOpen !== undefined ? propIsOpen : isMobileComposerOpen;
 
   const [mounted, setMounted] = useState(false);
   const [isRendered, setIsRendered] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
 
-  // Form State
-  const [postType, setPostType] = useState<PostType>('TEXT');
+  // Mode & Text State
+  const [postType, setPostType] = useState<ComposerMode>('TEXT');
   const [content, setContent] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Photos & Media
+  // Photos & Styled Background State
   const [mediaUrls, setMediaUrls] = useState<string[]>([]);
-  const [mediaLayout, setMediaLayout] = useState<'COLLAGE' | 'SWIPE'>(
-    'COLLAGE'
-  );
+  const [mediaLayout, setMediaLayout] = useState<'COLLAGE' | 'SWIPE'>('COLLAGE');
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [selectedBackground, setSelectedBackground] =
+    useState<PostBackgroundOption | null>(null);
+  const [showBackgroundPicker, setShowBackgroundPicker] = useState(false);
+  const [showBackgroundSheet, setShowBackgroundSheet] = useState(false);
 
   // Feelings
   const [feeling, setFeeling] = useState<string | null>(null);
@@ -77,37 +93,51 @@ export function MobileComposerModal({
   const [duaMeaning, setDuaMeaning] = useState('');
   const [duaFadilah, setDuaFadilah] = useState('');
 
-  // Blood Request Fields
-  const [patientName, setPatientName] = useState('');
-  const [bloodGroup, setBloodGroup] = useState<BloodGroup | ''>('');
-  const [units, setUnits] = useState('1');
-  const [urgency, setUrgency] = useState<BloodRequestUrgency>('REGULAR');
-  const [hospitalName, setHospitalName] = useState('');
-  const [location, setLocation] = useState('');
-  const [contactNumber, setContactNumber] = useState('');
-  const [neededDate, setNeededDate] = useState(
-    () => new Date().toISOString().split('T')[0]
-  );
-  const [problem, setProblem] = useState('');
-  const [bloodNote, setBloodNote] = useState('');
+  // Shared Blood Request State
+  const bloodForm = useBloodComposerForm(user);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const canvasScrollRef = useRef<HTMLDivElement>(null);
 
   const selectedFeeling = getFeelingById(feeling);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const isShortText = content.length < 85 && mediaUrls.length === 0;
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  const focusContentInput = () => {
+    textareaRef.current?.focus();
+  };
+
+  // Sync initial mode/action on modal open & animate
   useEffect(() => {
     if (isOpen) {
       setIsRendered(true);
+      const targetMode = composerInitialMode || 'TEXT';
+      setPostType(targetMode);
+      setErrorMessage(null);
+
       const frame = requestAnimationFrame(() => {
         setIsVisible(true);
       });
       document.body.style.overflow = 'hidden';
-      setTimeout(() => {
-        textareaRef.current?.focus();
-      }, 250);
+
+      if (composerInitialAction === 'photo') {
+        setTimeout(() => {
+          fileInputRef.current?.click();
+        }, 250);
+      } else if (composerInitialAction === 'feeling') {
+        setTimeout(() => {
+          setShowFeelingPicker(true);
+        }, 180);
+      } else if (targetMode === 'TEXT') {
+        setTimeout(() => {
+          textareaRef.current?.focus();
+        }, 220);
+      }
+
       return () => {
         cancelAnimationFrame(frame);
       };
@@ -115,28 +145,29 @@ export function MobileComposerModal({
       setIsVisible(false);
       const timer = setTimeout(() => {
         setIsRendered(false);
-      }, 320);
+      }, 280);
       document.body.style.overflow = '';
       return () => clearTimeout(timer);
     }
-  }, [isOpen]);
+  }, [isOpen, composerInitialMode, composerInitialAction]);
 
+  // Auto-focus input when a background style is picked
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        handleClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen]);
+    if (isOpen && selectedBackground && selectedBackground.type !== 'none') {
+      const t = setTimeout(() => {
+        focusContentInput();
+      }, 60);
+      return () => clearTimeout(t);
+    }
+  }, [isOpen, selectedBackground]);
 
   const resetForm = () => {
     setContent('');
     setMediaUrls([]);
     setMediaLayout('COLLAGE');
+    setSelectedBackground(null);
+    setShowBackgroundPicker(false);
+    setShowBackgroundSheet(false);
     setFeeling(null);
     setShowFeelingPicker(false);
     setDuaTitle('');
@@ -144,23 +175,44 @@ export function MobileComposerModal({
     setDuaTransliteration('');
     setDuaMeaning('');
     setDuaFadilah('');
-    setPatientName('');
-    setBloodGroup('');
-    setUnits('1');
-    setUrgency('REGULAR');
-    setHospitalName('');
-    setLocation('');
-    setContactNumber('');
-    setNeededDate(new Date().toISOString().split('T')[0]);
-    setProblem('');
-    setBloodNote('');
+    bloodForm.reset();
     setErrorMessage(null);
     setPostType('TEXT');
   };
 
   const handleClose = () => {
     resetForm();
-    onClose();
+    if (propOnClose) {
+      propOnClose();
+    } else {
+      closeComposer();
+    }
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        if (showBackgroundSheet) {
+          setShowBackgroundSheet(false);
+        } else if (showFeelingPicker) {
+          setShowFeelingPicker(false);
+        } else {
+          handleClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, showBackgroundSheet, showFeelingPicker]);
+
+  const handlePickImages = () => {
+    setSelectedBackground(null);
+    setShowBackgroundPicker(false);
+    setShowBackgroundSheet(false);
+    fileInputRef.current?.click();
   };
 
   const handleImageFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -193,7 +245,13 @@ export function MobileComposerModal({
         );
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Failed to upload photos');
+      setErrorMessage(
+        err?.response?.data?.message ||
+          err?.message ||
+          (locale === 'bn'
+            ? 'ছবি আপলোড করতে ব্যর্থ হয়েছে।'
+            : 'Failed to upload photos.')
+      );
     } finally {
       setIsUploadingMedia(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -211,58 +269,105 @@ export function MobileComposerModal({
       ? content.trim().length > 0 || mediaUrls.length > 0
       : postType === 'DUA'
         ? duaMeaning.trim().length > 0
-        : Boolean(
-            patientName.trim() &&
-            bloodGroup &&
-            hospitalName.trim() &&
-            contactNumber.trim()
-          );
+        : bloodForm.isValid;
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!isPostValid) return;
+    if (!isPostValid || isSubmitting || isUploadingMedia) return;
+
+    // Capture snapshot before closing immediately
+    const pGroupContext = composerGroupContext;
+    const pType = postType;
+    const pContent = content.trim();
+    const pMediaUrls = [...mediaUrls];
+    const pMediaLayout = mediaLayout;
+    const pSelectedBackground = selectedBackground;
+    const pFeeling = feeling;
+    const pDuaTitle = duaTitle.trim();
+    const pDuaMeaning = duaMeaning.trim();
+    const pDuaTransliteration = duaTransliteration.trim();
+    const pDuaFadilah = duaFadilah.trim();
+    const pDuaArabicText = duaArabicText.trim();
+    const pForMyself = bloodForm.forMyself;
+    const pPatientName = bloodForm.effectivePatientName;
+    const pBloodGroup = bloodForm.bloodGroup;
+    const pUnits = bloodForm.units;
+    const pHospitalName = bloodForm.hospitalName.trim();
+    const pLocationValue = { ...bloodForm.locationValue };
+    const pContactNumber = bloodForm.contactNumber.trim();
+    const pAlternateContact = bloodForm.alternateContact.trim();
+    const pNeededDate = bloodForm.neededDate;
+    const pProblem = bloodForm.problem.trim();
+    const pBloodNote = bloodForm.bloodNote.trim();
 
     let payload: any;
-    if (postType === 'TEXT') {
+    if (pType === 'TEXT') {
       payload = {
         type: 'TEXT',
-        content: content.trim() || undefined,
-        mediaUrls: mediaUrls.length > 0 ? mediaUrls : undefined,
-        mediaLayout: mediaUrls.length > 1 ? mediaLayout : 'COLLAGE',
-        feeling: feeling || undefined,
+        content: pContent || undefined,
+        mediaUrls: pMediaUrls.length > 0 ? pMediaUrls : undefined,
+        mediaLayout:
+          pMediaUrls.length > 1
+            ? pMediaLayout
+            : pSelectedBackground && pSelectedBackground.type !== 'none'
+              ? `${POST_BACKGROUND_PREFIX}${pSelectedBackground.id}`
+              : 'COLLAGE',
+        feeling: pFeeling || undefined,
+        visibility: pGroupContext ? 'GROUP' : 'PUBLIC',
+        status: 'PUBLISHED',
       };
-    } else if (postType === 'DUA') {
+    } else if (pType === 'DUA') {
       payload = {
         type: 'DUA',
-        feeling: feeling || undefined,
-        content: content.trim() || undefined,
+        content: pDuaTitle ? `🌙 ${pDuaTitle}` : undefined,
+        feeling: pFeeling || undefined,
+        visibility: pGroupContext ? 'GROUP' : 'PUBLIC',
+        status: 'PUBLISHED',
         duaData: {
-          title: duaTitle.trim() || undefined,
-          transliteration: duaTransliteration.trim() || undefined,
-          meaning: duaMeaning.trim(),
-          fadilah: duaFadilah.trim() || undefined,
+          title: pDuaTitle || undefined,
+          meaning: pDuaMeaning,
+          transliteration: pDuaTransliteration || undefined,
+          fadilah: pDuaFadilah || undefined,
+          arabicText: pDuaArabicText || undefined,
         },
       };
-    } else if (postType === 'BLOOD_REQUEST') {
+    } else {
+      const fullProblem = [
+        pProblem,
+        pBloodNote ? `Note: ${pBloodNote}` : '',
+      ]
+        .filter(Boolean)
+        .join(' - ');
+
       payload = {
         type: 'BLOOD_REQUEST',
-        content: content.trim() || undefined,
-        feeling: feeling || undefined,
+        content: pContent || (fullProblem ? `🩸 ${fullProblem}` : undefined),
+        feeling: pFeeling || undefined,
+        visibility: pGroupContext ? 'GROUP' : 'PUBLIC',
+        status: 'PUBLISHED',
         bloodRequestData: {
-          patientName: patientName.trim(),
-          bloodGroup,
-          units: Math.max(1, parseInt(units, 10) || 1),
-          urgency,
-          hospitalName: hospitalName.trim(),
-          location: location.trim(),
-          contactNumber: contactNumber.trim(),
-          neededDate,
-          problem: problem.trim() || undefined,
-          note: bloodNote.trim() || undefined,
+          patientName: pPatientName,
+          forMyself: pForMyself,
+          bloodGroup: pBloodGroup,
+          units: Math.max(1, parseInt(pUnits, 10) || 1),
+          hospitalName: pHospitalName,
+          country: pLocationValue.country || 'Bangladesh',
+          countryCode: pLocationValue.countryCode || 'BD',
+          state: pLocationValue.state,
+          city: pLocationValue.city,
+          location: pLocationValue.location.trim() || pHospitalName,
+          contactNumber: pContactNumber,
+          alternateContact: pAlternateContact || undefined,
+          neededDate: pNeededDate
+            ? new Date(pNeededDate).toISOString()
+            : new Date().toISOString(),
+          problem: pProblem || undefined,
+          note: pBloodNote || undefined,
         },
       };
     }
 
+    setIsSubmitting(true);
     setIsUploadingPost(
       true,
       locale === 'bn' ? 'পোস্ট তৈরি হচ্ছে...' : 'Publishing post...'
@@ -270,7 +375,19 @@ export function MobileComposerModal({
     handleClose();
 
     try {
-      await createPost(payload);
+      if (pGroupContext?.id) {
+        await groupsApi.createGroupPost(pGroupContext.id, payload);
+        queryClient.invalidateQueries({
+          queryKey: groupsKeys.posts(pGroupContext.id),
+        });
+        if (pGroupContext.slug) {
+          queryClient.invalidateQueries({
+            queryKey: groupsKeys.detail(pGroupContext.slug),
+          });
+        }
+      } else {
+        await createPost(payload);
+      }
       soundEffects.playPost();
       triggerPostSuccess(
         locale === 'bn' ? 'সফলভাবে প্রকাশিত হয়েছে!' : 'Published successfully!'
@@ -280,11 +397,15 @@ export function MobileComposerModal({
         err?.response?.data?.message ||
         err?.message ||
         (locale === 'bn'
-          ? 'পোস্ট তৈরি করতে সমস্যা হয়েছে।'
+          ? 'পোস্টটি প্রকাশ করা সম্ভব হয়নি।'
           : 'Failed to create post. Please try again.');
       console.error('Post creation error:', msg);
-      setErrorMessage(msg);
+      showToast({
+        message: msg,
+        type: 'error',
+      });
     } finally {
+      setIsSubmitting(false);
       setIsUploadingPost(false);
     }
   };
@@ -293,336 +414,23 @@ export function MobileComposerModal({
     return null;
   }
 
-  // Character counter circular progress
-  const charLimit = 5000;
-  const charLength = content.length;
-  const radius = 9;
-  const circumference = 2 * Math.PI * radius;
-  const progress = Math.min(charLength / charLimit, 1);
-  const strokeDashoffset = circumference - progress * circumference;
-
   const pageContent = (
     <div
       className={cn(
-        'fixed inset-0 w-full h-full bg-white dark:bg-[#18191a] z-[100] flex flex-col overflow-hidden transition-transform duration-300 ease-out md:hidden',
-        isVisible ? 'translate-y-0' : '-translate-y-full'
+        'fixed inset-0 z-[100] flex items-stretch md:items-center justify-center md:bg-black/60 md:backdrop-blur-xs md:p-4 transition-opacity duration-200',
+        isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
       )}
+      onClick={handleClose}
     >
-      {/* ────────────────── 1. TOP HEADER (World-Class Clean Bar) ────────────────── */}
-      <header className="flex items-center justify-between px-3.5 h-14 border-b border-[#e4e6eb] dark:border-[#2d2e2f] bg-white/95 dark:bg-[#18191a]/95 backdrop-blur-md shrink-0 select-none z-10">
-        {/* Left: Close Button */}
-        <button
-          type="button"
-          onClick={handleClose}
-          className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-[#f0f2f5] dark:hover:bg-[#2d2e2f] text-[#050505] dark:text-[#e4e6eb] transition-transform active:scale-90 cursor-pointer"
-          title={locale === 'bn' ? 'বাতিল' : 'Cancel'}
-          aria-label="Close"
-        >
-          <X className="h-5 w-5 stroke-[2.2]" />
-        </button>
-
-        {/* Center: Title / Breadcrumb */}
-        <div className="flex items-center gap-1.5 font-bold text-sm text-[#050505] dark:text-[#e4e6eb]">
-          <Sparkles className="h-4 w-4 text-primary-500" />
-          <span>{locale === 'bn' ? 'নতুন পোস্ট' : 'Create Post'}</span>
-        </div>
-
-        {/* Right: Publish Pill Button */}
-        <button
-          type="button"
-          onClick={() => handleSubmit()}
-          disabled={
-            !isPostValid ||
-            isCreatingPost ||
-            isUploadingMedia ||
-            isUploadingPost
-          }
-          className={cn(
-            'shrink-0 flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all select-none active:scale-95 shadow-xs',
-            isPostValid &&
-              !isCreatingPost &&
-              !isUploadingMedia &&
-              !isUploadingPost
-              ? postType === 'BLOOD_REQUEST'
-                ? 'bg-rose-600 text-white hover:bg-rose-700 shadow-rose-500/25 ring-2 ring-rose-500/20'
-                : postType === 'DUA'
-                  ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-emerald-500/25 ring-2 ring-emerald-500/20'
-                  : 'bg-primary-500 text-white hover:bg-primary-600 shadow-primary-500/25 ring-2 ring-primary-500/20'
-              : 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-60'
-          )}
-        >
-          {isCreatingPost || isUploadingPost ? (
-            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-          ) : (
-            <Send className="h-3.5 w-3.5 shrink-0" />
-          )}
-          <span className="shrink-0">
-            {isCreatingPost || isUploadingPost
-              ? locale === 'bn'
-                ? 'পোস্ট হচ্ছে...'
-                : 'Posting...'
-              : locale === 'bn'
-                ? 'পোস্ট'
-                : 'Post'}
-          </span>
-        </button>
-      </header>
-
-      {/* ────────────────── 2. POST TYPE SEGMENTED ROW ────────────────── */}
-      <div className="px-3.5 py-1.5 border-b border-[#e4e6eb]/60 dark:border-[#2d2e2f] bg-[#fbfbfb] dark:bg-[#1f2022] shrink-0">
-        <div className="grid grid-cols-3 gap-1 p-0.5 rounded-xl bg-[#f0f2f5] dark:bg-[#2a2b2d]">
-          {/* Option 1: General Post */}
-          <button
-            type="button"
-            onClick={() => {
-              if (postType !== 'TEXT') soundEffects.playTab();
-              setPostType('TEXT');
-              setErrorMessage(null);
-            }}
-            className={cn(
-              'flex items-center justify-center gap-1.5 py-1 rounded-lg text-xs font-bold transition-all select-none',
-              postType === 'TEXT'
-                ? 'bg-white text-primary-600 shadow-xs dark:bg-[#18191a] dark:text-primary-300'
-                : 'text-[#65676b] hover:text-[#050505] dark:text-[#b0b3b8]'
-            )}
-          >
-            <PenTool className="h-3 w-3" />
-            <span>{locale === 'bn' ? 'ভাবনা / সাধারণ' : 'Reflection'}</span>
-          </button>
-
-          {/* Option 2: Dua */}
-          <button
-            type="button"
-            onClick={() => {
-              if (postType !== 'DUA') soundEffects.playTab();
-              setPostType('DUA');
-              setErrorMessage(null);
-            }}
-            className={cn(
-              'flex items-center justify-center gap-1.5 py-1 rounded-lg text-xs font-bold transition-all select-none',
-              postType === 'DUA'
-                ? 'bg-white text-emerald-600 shadow-xs dark:bg-[#18191a] dark:text-emerald-300'
-                : 'text-[#65676b] hover:text-[#050505] dark:text-[#b0b3b8]'
-            )}
-          >
-            <BookOpen className="h-3 w-3" />
-            <span>{locale === 'bn' ? 'পবিত্র দু’আ' : 'Dua'}</span>
-          </button>
-
-          {/* Option 3: Blood Request */}
-          <button
-            type="button"
-            onClick={() => {
-              if (postType !== 'BLOOD_REQUEST') soundEffects.playTab();
-              setPostType('BLOOD_REQUEST');
-              setErrorMessage(null);
-            }}
-            className={cn(
-              'flex items-center justify-center gap-1.5 py-1 rounded-lg text-xs font-bold transition-all select-none',
-              postType === 'BLOOD_REQUEST'
-                ? 'bg-white text-rose-600 shadow-xs dark:bg-[#18191a] dark:text-rose-300'
-                : 'text-[#65676b] hover:text-[#050505] dark:text-[#b0b3b8]'
-            )}
-          >
-            <Droplet className="h-3 w-3 fill-current" />
-            <span>{locale === 'bn' ? 'রক্তদান' : 'Blood'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* ────────────────── 3. SCROLLABLE WRITING CANVAS ────────────────── */}
-      <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-3.5 pb-28 space-y-4">
-        {/* User Identity & Audience Meta */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div
-              className={cn(
-                'relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-bold text-sm shadow-xs overflow-hidden ring-2 ring-primary-500/20',
-                !user?.avatarUrl
-                  ? 'bg-primary-500 text-white'
-                  : 'bg-[#f0f2f5] dark:bg-[#3a3b3c]'
-              )}
-            >
-              {user?.avatarUrl ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={user.avatarUrl}
-                  alt={user.name || 'User'}
-                  className="h-full w-full object-cover rounded-full"
-                  loading="eager"
-                  decoding="sync"
-                />
-              ) : (
-                <span>
-                  {user?.name ? user.name.charAt(0).toUpperCase() : '🕊️'}
-                </span>
-              )}
-            </div>
-
-            <div>
-              <p className="text-sm font-bold text-[#050505] dark:text-[#e4e6eb] leading-tight">
-                {user?.name || 'PeaceTweet User'}
-              </p>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary-700 bg-primary-50 px-2 py-0.5 rounded-full dark:bg-primary-950/60 dark:text-primary-300 border border-primary-200/50 dark:border-primary-900/50">
-                  <Globe className="h-3 w-3" />
-                  <span>Public</span>
-                </span>
-
-                {selectedFeeling && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/60 dark:border-amber-900/60">
-                    <span>
-                      {selectedFeeling.emoji} {selectedFeeling.label}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setFeeling(null)}
-                      className="ml-0.5 rounded-full text-amber-500 hover:text-amber-800"
-                    >
-                      <X className="h-2.5 w-2.5" />
-                    </button>
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Validation Error Alert */}
-        {errorMessage && (
-          <div className="flex items-center gap-2.5 rounded-2xl bg-red-50 p-3 text-xs text-red-700 border border-red-200 dark:bg-red-950/50 dark:border-red-900/60 dark:text-red-300 animate-in fade-in duration-150">
-            <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
-            <span className="font-medium">{errorMessage}</span>
-          </div>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={cn(
+          'w-full h-full md:h-auto md:max-h-[90vh] md:max-w-[600px] bg-white dark:bg-[#18191a] md:rounded-3xl md:border md:border-[#e4e6eb] md:dark:border-[#393a3b] md:shadow-2xl flex flex-col overflow-hidden transition-transform duration-300 ease-out',
+          isVisible
+            ? 'translate-y-0 md:scale-100'
+            : '-translate-y-full md:translate-y-4 md:scale-95'
         )}
-
-        {/* ────────────── MODE 1: REFLECTION / TEXT ────────────── */}
-        {postType === 'TEXT' && (
-          <MobileTextComposer
-            content={content}
-            onChangeContent={setContent}
-            textareaRef={textareaRef}
-            mediaUrls={mediaUrls}
-            mediaLayout={mediaLayout}
-            onChangeMediaLayout={setMediaLayout}
-            onRemoveMediaUrl={removeMediaUrl}
-            locale={locale}
-          />
-        )}
-
-        {/* ────────────── MODE 2: DUA ────────────── */}
-        {postType === 'DUA' && (
-          <MobileDuaComposer
-            duaTitle={duaTitle}
-            onChangeDuaTitle={setDuaTitle}
-            duaMeaning={duaMeaning}
-            onChangeDuaMeaning={setDuaMeaning}
-            duaTransliteration={duaTransliteration}
-            onChangeDuaTransliteration={setDuaTransliteration}
-            duaFadilah={duaFadilah}
-            onChangeDuaFadilah={setDuaFadilah}
-            locale={locale}
-          />
-        )}
-
-        {/* ────────────── MODE 3: BLOOD REQUEST ────────────── */}
-        {postType === 'BLOOD_REQUEST' && (
-          <MobileBloodComposer
-            bloodGroup={bloodGroup}
-            onChangeBloodGroup={setBloodGroup}
-            urgency={urgency}
-            onChangeUrgency={setUrgency}
-            patientName={patientName}
-            onChangePatientName={setPatientName}
-            units={units}
-            onChangeUnits={setUnits}
-            hospitalName={hospitalName}
-            onChangeHospitalName={setHospitalName}
-            contactNumber={contactNumber}
-            onChangeContactNumber={setContactNumber}
-            neededDate={neededDate}
-            onChangeNeededDate={setNeededDate}
-            locale={locale}
-          />
-        )}
-
-        {/* ────────────── FEELINGS CENTERED MODAL DIALOGUE ────────────── */}
-        {showFeelingPicker && (
-          <div
-            className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-in fade-in duration-150 select-none"
-            onClick={() => setShowFeelingPicker(false)}
-          >
-            <div
-              className="w-full max-w-sm rounded-3xl border border-[#e4e6eb] bg-white p-4 sm:p-5 shadow-2xl dark:border-[#393a3b] dark:bg-[#242526] animate-in zoom-in-95 duration-150"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#e4e6eb] dark:border-[#393a3b]">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
-                    <Smile className="h-4 w-4" />
-                  </div>
-                  <h3 className="text-sm font-bold text-[#050505] dark:text-[#e4e6eb]">
-                    {locale === 'bn'
-                      ? 'কেমন অনুভব করছেন?'
-                      : 'How are you feeling?'}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowFeelingPicker(false)}
-                  className="p-1 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
-                  title={locale === 'bn' ? 'বন্ধ করুন' : 'Close'}
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[55vh] overflow-y-auto p-0.5">
-                {FEELINGS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setFeeling(item.id);
-                      setShowFeelingPicker(false);
-                      soundEffects.playTab();
-                    }}
-                    className={cn(
-                      'flex items-center gap-2.5 p-2.5 rounded-2xl text-xs sm:text-sm font-semibold text-left transition-all border cursor-pointer select-none active:scale-95',
-                      feeling === item.id
-                        ? 'bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700 shadow-xs'
-                        : 'border-transparent hover:border-[#e4e6eb] dark:hover:border-[#393a3b] hover:bg-[#f0f2f5] dark:hover:bg-[#3a3b3c] text-[#050505] dark:text-[#e4e6eb]'
-                    )}
-                  >
-                    <span className="text-xl select-none shrink-0">
-                      {item.emoji}
-                    </span>
-                    <span className="truncate capitalize">{item.label}</span>
-                  </button>
-                ))}
-              </div>
-
-              {feeling && (
-                <div className="mt-3 pt-3 border-t border-[#e4e6eb] dark:border-[#393a3b] flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFeeling(null);
-                      setShowFeelingPicker(false);
-                    }}
-                    className="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
-                  >
-                    {locale === 'bn' ? 'অনুভূতি মুছুন' : 'Remove Feeling'}
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ────────────────── 4. FIXED BOTTOM ACCESSORY TOOLBAR ────────────────── */}
-      <footer className="fixed bottom-0 left-0 right-0 h-14 border-t border-[#e4e6eb] dark:border-[#2d2e2f] bg-white/95 dark:bg-[#18191a]/95 backdrop-blur-md px-4 flex items-center justify-between z-10 select-none pb-safe">
+      >
         {/* Hidden file input */}
         <input
           ref={fileInputRef}
@@ -633,106 +441,217 @@ export function MobileComposerModal({
           className="hidden"
         />
 
-        {/* Left: Quick Action Icons */}
-        <div className="flex items-center gap-2">
-          {/* Photo Button */}
-          {postType === 'TEXT' && (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isUploadingMedia || mediaUrls.length >= 10}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900/60 transition-all active:scale-95 cursor-pointer"
-            >
-              {isUploadingMedia ? (
-                <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
-              ) : (
-                <ImageIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              )}
-              <span>
-                {isUploadingMedia
-                  ? 'Uploading...'
-                  : locale === 'bn'
-                    ? 'ছবি যুক্ত'
-                    : 'Photo'}
-              </span>
-              {mediaUrls.length > 0 && (
-                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white text-[10px] font-bold">
-                  {mediaUrls.length}
-                </span>
-              )}
-            </button>
-          )}
+        {/* 1. TOP HEADER & MODE SELECTOR */}
+        <ComposerHeader
+          postType={postType}
+          onChangePostType={(type) => {
+            setPostType(type);
+            setErrorMessage(null);
+            if (canvasScrollRef.current) {
+              canvasScrollRef.current.scrollTop = 0;
+            }
+          }}
+          isPostValid={isPostValid}
+          isSubmitting={isSubmitting}
+          isUploadingMedia={isUploadingMedia}
+          onClose={handleClose}
+          onSubmit={() => handleSubmit()}
+          locale={locale}
+        />
 
-          {/* Feeling Button */}
-          <button
-            type="button"
-            onClick={() => setShowFeelingPicker((prev) => !prev)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/60 dark:border-amber-900/60 transition-all active:scale-95 cursor-pointer"
-          >
-            <Smile className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-            <span>
-              {selectedFeeling
-                ? selectedFeeling.label
-                : locale === 'bn'
-                  ? 'অনুভূতি'
-                  : 'Feeling'}
-            </span>
-          </button>
-        </div>
-
-        {/* Right: Circular Character Progress Ring (Twitter/Threads style) */}
-        <div className="flex items-center gap-2">
-          {postType === 'TEXT' && (
-            <div className="flex items-center gap-1.5">
-              <svg className="w-5 h-5 -rotate-90 transform" viewBox="0 0 24 24">
-                <circle
-                  cx="12"
-                  cy="12"
-                  r={radius}
-                  className="stroke-gray-200 dark:stroke-gray-700"
-                  strokeWidth="2.5"
-                  fill="transparent"
-                />
-                <circle
-                  cx="12"
-                  cy="12"
-                  r={radius}
-                  className={cn(
-                    'transition-all duration-150',
-                    progress > 0.9
-                      ? 'stroke-rose-500'
-                      : progress > 0.7
-                        ? 'stroke-amber-500'
-                        : 'stroke-primary-500'
-                  )}
-                  strokeWidth="2.5"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={strokeDashoffset}
-                  strokeLinecap="round"
-                  fill="transparent"
-                />
-              </svg>
-              <span className="text-[11px] font-bold text-[#8e8e93] tabular-nums">
-                {charLength > 4500
-                  ? charLimit - charLength
-                  : `${charLength}/${charLimit}`}
+        {/* 2. SCROLLABLE WRITING CANVAS */}
+        <div
+          ref={canvasScrollRef}
+          className="flex-1 overflow-y-auto overscroll-contain px-4 pt-3.5 pb-4 flex flex-col"
+        >
+          {/* Validation Error Alert */}
+          {errorMessage && (
+            <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 dark:border-rose-900/50 px-3.5 py-2.5 flex items-center gap-2 shrink-0">
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+              <span className="text-xs font-semibold text-rose-600 dark:text-rose-400 flex-1">
+                {errorMessage}
               </span>
             </div>
           )}
 
-          {postType === 'DUA' && (
-            <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-              {locale === 'bn' ? '🌙 পবিত্র দু’আ' : '🌙 Authentic Dua'}
-            </span>
+          {/* User Identity, Audience, Feeling Badge & Inline Style Trigger */}
+          <div className="flex items-center justify-between gap-2 mb-4 shrink-0">
+            <div className="flex items-center gap-2.5 flex-1 min-w-0">
+              <div
+                className={cn(
+                  'relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-bold text-sm shadow-xs overflow-hidden',
+                  !user?.avatarUrl
+                    ? 'bg-[#0866FF] text-white'
+                    : 'bg-[#f0f2f5] dark:bg-[#3a3b3c]'
+                )}
+              >
+                {user?.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.name || 'User'}
+                    className="h-full w-full object-cover rounded-full"
+                    loading="eager"
+                    decoding="sync"
+                  />
+                ) : (
+                  <span>
+                    {user?.name ? user.name.charAt(0).toUpperCase() : '🕊️'}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex-1 min-w-0">
+                <p className="text-[15.5px] font-bold text-[#050505] dark:text-[#e4e6eb] truncate leading-tight">
+                  {user?.name || 'PeaceTweet User'}
+                </p>
+
+                <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                  {composerGroupContext ? (
+                    <span className="inline-flex items-center gap-1 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200/60 dark:border-emerald-800/60 max-w-[200px]">
+                      <Users className="h-3 w-3 text-emerald-600 shrink-0" />
+                      <span className="text-[11.5px] font-semibold text-emerald-700 dark:text-emerald-300 truncate">
+                        {composerGroupContext.name}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 bg-primary-50 dark:bg-primary-950/60 px-2 py-0.5 rounded-full border border-primary-200/50 dark:border-primary-900/50">
+                      <Globe className="h-3 w-3 text-[#1054be] dark:text-primary-300" />
+                      <span className="text-[11.5px] font-semibold text-primary-700 dark:text-primary-300">
+                        Public
+                      </span>
+                    </span>
+                  )}
+
+                  {selectedFeeling && (
+                    <span className="inline-flex items-center gap-1 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-200/60 dark:border-amber-900/60">
+                      <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                        {selectedFeeling.emoji}{' '}
+                        {locale === 'bn'
+                          ? selectedFeeling.labelBn
+                          : selectedFeeling.label}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setFeeling(null)}
+                        className="ml-0.5 p-0.5 rounded-full text-amber-700 dark:text-amber-300 hover:opacity-70 cursor-pointer"
+                        aria-label="Remove feeling"
+                      >
+                        <X className="h-2.5 w-2.5" />
+                      </button>
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {postType === 'TEXT' &&
+              mediaUrls.length === 0 &&
+              !(selectedBackground && selectedBackground.type !== 'none') && (
+                <button
+                  type="button"
+                  onClick={() => setShowBackgroundSheet(true)}
+                  aria-label="Choose background style"
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-50 dark:bg-purple-950/60 border border-purple-200/80 dark:border-purple-800 hover:bg-purple-100/80 active:scale-95 transition-all shrink-0 cursor-pointer"
+                >
+                  <span className="h-3.5 w-3.5 rounded-full bg-[#8b5cf6] flex items-center justify-center text-[9px] font-black text-white leading-none">
+                    Aa
+                  </span>
+                  <span className="text-[11px] font-bold text-purple-700 dark:text-purple-300">
+                    {locale === 'bn' ? 'স্টাইল' : 'Style'}
+                  </span>
+                  <ChevronDown className="h-3.5 w-3.5 text-[#7c3aed] dark:text-purple-300" />
+                </button>
+              )}
+          </div>
+
+          {/* MODE 1: REFLECTION / TEXT */}
+          {postType === 'TEXT' && (
+            <MobileTextComposer
+              content={content}
+              onChangeContent={setContent}
+              textareaRef={textareaRef}
+              onFocusInput={focusContentInput}
+              isShortText={isShortText}
+              locale={locale}
+              selectedBackground={selectedBackground}
+              onOpenBackgroundSheet={() => setShowBackgroundSheet(true)}
+              mediaUrls={mediaUrls}
+              mediaLayout={mediaLayout}
+              onChangeMediaLayout={setMediaLayout}
+              onRemoveMediaUrl={removeMediaUrl}
+            />
           )}
 
+          {/* MODE 2: DUA */}
+          {postType === 'DUA' && (
+            <MobileDuaComposer
+              duaTitle={duaTitle}
+              onChangeDuaTitle={setDuaTitle}
+              duaMeaning={duaMeaning}
+              onChangeDuaMeaning={setDuaMeaning}
+              duaTransliteration={duaTransliteration}
+              onChangeDuaTransliteration={setDuaTransliteration}
+              duaArabicText={duaArabicText}
+              onChangeDuaArabicText={setDuaArabicText}
+              duaFadilah={duaFadilah}
+              onChangeDuaFadilah={setDuaFadilah}
+              locale={locale}
+            />
+          )}
+
+          {/* MODE 3: BLOOD REQUEST */}
           {postType === 'BLOOD_REQUEST' && (
-            <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400">
-              {locale === 'bn' ? '🩸 রক্তদানের আবেদন' : '🩸 Blood Request'}
-            </span>
+            <MobileBloodComposer
+              {...bloodForm.composerProps}
+              user={user}
+              locale={locale}
+            />
           )}
         </div>
-      </footer>
+
+        {/* 3. BOTTOM DOCK (INLINE STYLE PICKER + TOOLBAR + PROGRESS RING) */}
+        <ComposerBottomBar
+          postType={postType}
+          mediaUrls={mediaUrls}
+          selectedBackground={selectedBackground}
+          onSelectBackground={setSelectedBackground}
+          showBackgroundPicker={showBackgroundPicker}
+          onToggleBackgroundPicker={() =>
+            setShowBackgroundPicker((prev) => !prev)
+          }
+          onOpenBackgroundSheet={() => setShowBackgroundSheet(true)}
+          onPickImages={handlePickImages}
+          isUploadingMedia={isUploadingMedia}
+          selectedFeeling={selectedFeeling}
+          onOpenFeelingPicker={() => setShowFeelingPicker(true)}
+          contentLength={content.length}
+          locale={locale}
+          onFocusInput={focusContentInput}
+        />
+
+        {/* 4. FEELINGS MODAL */}
+        <ComposerFeelingsModal
+          visible={showFeelingPicker}
+          onClose={() => setShowFeelingPicker(false)}
+          selectedFeelingId={feeling}
+          onSelectFeeling={setFeeling}
+          locale={locale}
+        />
+
+        {/* 5. BACKGROUND STYLE SHEET */}
+        <ComposerBackgroundSheetModal
+          visible={showBackgroundSheet}
+          onClose={() => setShowBackgroundSheet(false)}
+          selectedBackground={selectedBackground}
+          onSelectBackground={(bg) => {
+            setSelectedBackground(bg);
+            if (!bg) {
+              setShowBackgroundPicker(false);
+            }
+          }}
+          locale={locale}
+        />
+      </div>
     </div>
   );
 

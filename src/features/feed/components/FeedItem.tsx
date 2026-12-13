@@ -12,11 +12,15 @@ import { AnnouncementCard } from './AnnouncementCard';
 import { PostUnavailableCard } from './PostUnavailableCard';
 import { PostContent } from './PostContent';
 import { ShareModal, SharePreviewData } from './ShareModal';
+import { PhotoLightboxModal } from './PhotoLightboxModal';
+import { EditPostModal } from './EditPostModal';
+import { ReportPostModal } from './ReportPostModal';
 import { usePostActions } from '../hooks/usePostActions';
 import { useComments } from '../hooks/useComments';
 import { formatDate } from '@/lib/utils/date';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useAuth } from '@/hooks/useAuth';
+import { useChatStore } from '@/stores/useChatStore';
 import { getFeelingById } from '../constants/feelings';
 import {
   Heart,
@@ -29,6 +33,10 @@ import {
   Loader2,
   MoreHorizontal,
   Trash2,
+  Pencil,
+  Link2,
+  Flag,
+  Check,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils/cn';
@@ -45,14 +53,24 @@ export function FeedItem({ post }: FeedItemProps) {
   const router = useRouter();
   const { t, locale } = useLanguage();
   const { user } = useAuth();
+  const isUserOnline = useChatStore((state) => state.isUserOnline);
   const { toggleReaction, toggleSave, deletePost, isDeletingPost } =
     usePostActions();
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [showMenu, setShowMenu] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isTimePickerOpen, setIsTimePickerOpen] = useState(false);
+  const [lightboxState, setLightboxState] = useState<{
+    images: string[];
+    index: number;
+    authorName?: string;
+    caption?: string | null;
+  } | null>(null);
 
   const updateTimeSlotMutation = useUpdateTimeSlotMutation();
   const currentTimeSlot =
@@ -90,7 +108,13 @@ export function FeedItem({ post }: FeedItemProps) {
     toggleSave(post.id, true);
   };
 
-  const feelingItem = getFeelingById(post.feeling);
+  const feelingItem = post.feeling
+    ? getFeelingById(post.feeling) || {
+        id: post.feeling,
+        label: post.feeling.toLowerCase(),
+        emoji: '✨',
+      }
+    : undefined;
 
   const {
     comments,
@@ -135,6 +159,33 @@ export function FeedItem({ post }: FeedItemProps) {
     setIsShareModalOpen(true);
   };
 
+  const handleCopyLink = async () => {
+    const shareUrl =
+      typeof window !== 'undefined' && window.location?.origin
+        ? `${window.location.origin}/post/${post.id}`
+        : `https://peacetweet.com/post/${post.id}`;
+    try {
+      await navigator.clipboard?.writeText(shareUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 1800);
+    } catch {}
+    setShowMenu(false);
+  };
+
+  const handleOpenPhotoFor =
+    (target: FeedItemType) => (_url: string, index: number) => {
+      const imgs = (target.mediaUrls || []).filter((u) =>
+        Boolean(u && u.trim())
+      );
+      if (imgs.length === 0) return;
+      setLightboxState({
+        images: imgs,
+        index,
+        authorName: target.author?.name,
+        caption: target.content,
+      });
+    };
+
   const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!commentText.trim()) return;
@@ -147,14 +198,15 @@ export function FeedItem({ post }: FeedItemProps) {
   return (
     <article className="w-full bg-white dark:bg-[#242526] transition-colors">
       {/* 1. Author & Post Meta Header */}
-      <div className="px-3 pt-2.5 pb-1.5 sm:px-4 sm:pt-3 sm:pb-2">
+      <div className="px-3 pt-2.5 pb-1.5 sm:px-4 sm:pt-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <Link
               href={authorProfileHref}
               className={cn(
-                'relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-500 text-white font-bold text-sm shadow-xs select-none overflow-hidden hover:opacity-90 active:scale-95 transition-all',
+                'relative flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-primary-500 text-white font-bold text-base shadow-xs select-none overflow-hidden hover:opacity-90 active:scale-95 transition-all',
                 (post.author as any)?.activeAvatarFrame === 'EMERALD_AVATAR_FRAME' &&
+                  isUserOnline(post.author?.id || (post as any).authorId) &&
                   'ring-2 ring-emerald-500 ring-offset-2 dark:ring-offset-[#242526]'
               )}
               title={post.author.name || 'User Profile'}
@@ -226,49 +278,163 @@ export function FeedItem({ post }: FeedItemProps) {
           </div>
 
           <div className="flex items-center gap-1.5 relative">
-            {isAuthor && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setShowMenu(!showMenu)}
-                  className="text-[#65676b] hover:bg-[#f0f2f5] dark:hover:bg-[#3a3b3c] p-1.5 rounded-full transition-colors"
-                  title="Post Options"
-                >
-                  <MoreHorizontal className="h-4.5 w-4.5" />
-                </button>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowMenu((prev) => !prev)}
+                className="text-[#65676b] hover:bg-[#f0f2f5] dark:hover:bg-[#3a3b3c] p-1.5 rounded-full transition-colors cursor-pointer"
+                title={locale === 'bn' ? 'পোস্ট অপশন' : 'Post Options'}
+                aria-label="Post Options"
+              >
+                <MoreHorizontal className="h-4.5 w-4.5" />
+              </button>
 
-                {showMenu && (
-                  <div className="absolute right-0 mt-1 w-36 rounded-xl border border-[#e4e6eb] bg-white p-1 shadow-lg dark:border-[#393a3b] dark:bg-[#242526] z-20 animate-in fade-in duration-100">
+              {showMenu && (
+                <>
+                  <div
+                    className="fixed inset-0 z-10"
+                    onClick={() => setShowMenu(false)}
+                    aria-hidden="true"
+                  />
+                  <div className="absolute right-0 mt-1 w-48 rounded-xl border border-[#e4e6eb] bg-white p-1.5 shadow-xl dark:border-[#393a3b] dark:bg-[#242526] z-20 animate-in fade-in duration-100 space-y-0.5">
                     <button
                       type="button"
-                      disabled={isDeletingPost}
                       onClick={() => {
                         setShowMenu(false);
-                        setShowDeleteConfirm(true);
+                        handleToggleSave();
                       }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-[#050505] hover:bg-[#f0f2f5] dark:text-[#e4e6eb] dark:hover:bg-[#3a3b3c] transition-colors cursor-pointer"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      <span>Delete Post</span>
+                      <Bookmark
+                        className={cn(
+                          'h-3.5 w-3.5',
+                          post.viewer?.hasSaved &&
+                            'fill-amber-500 text-amber-500'
+                        )}
+                      />
+                      <span>
+                        {post.viewer?.hasSaved
+                          ? locale === 'bn'
+                            ? 'সংরক্ষণ ও রুটিন'
+                            : 'Saved & Routine'
+                          : locale === 'bn'
+                            ? 'পোস্ট সংরক্ষণ করুন'
+                            : 'Save Post'}
+                      </span>
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={handleCopyLink}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-[#050505] hover:bg-[#f0f2f5] dark:text-[#e4e6eb] dark:hover:bg-[#3a3b3c] transition-colors cursor-pointer"
+                    >
+                      {copiedLink ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      ) : (
+                        <Link2 className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        {copiedLink
+                          ? locale === 'bn'
+                            ? 'লিংক কপি হয়েছে'
+                            : 'Link Copied'
+                          : locale === 'bn'
+                            ? 'লিংক কপি করুন'
+                            : 'Copy Link'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowMenu(false);
+                        setIsShareModalOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-[#050505] hover:bg-[#f0f2f5] dark:text-[#e4e6eb] dark:hover:bg-[#3a3b3c] transition-colors cursor-pointer"
+                    >
+                      <Share2 className="h-3.5 w-3.5" />
+                      <span>
+                        {locale === 'bn' ? 'শেয়ার করুন' : 'Share Post'}
+                      </span>
+                    </button>
+
+                    {isAuthor ? (
+                      <>
+                        <div className="my-1 border-t border-[#e4e6eb] dark:border-[#393a3b]" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowMenu(false);
+                            setShowEditModal(true);
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-[#050505] hover:bg-[#f0f2f5] dark:text-[#e4e6eb] dark:hover:bg-[#3a3b3c] transition-colors cursor-pointer"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          <span>
+                            {locale === 'bn' ? 'পোস্ট এডিট করুন' : 'Edit Post'}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isDeletingPost}
+                          onClick={() => {
+                            setShowMenu(false);
+                            setShowDeleteConfirm(true);
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>
+                            {locale === 'bn' ? 'পোস্ট মুছে ফেলুন' : 'Delete Post'}
+                          </span>
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <div className="my-1 border-t border-[#e4e6eb] dark:border-[#393a3b]" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowMenu(false);
+                            setShowReportModal(true);
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                        >
+                          <Flag className="h-3.5 w-3.5" />
+                          <span>
+                            {locale === 'bn' ? 'রিপোর্ট করুন' : 'Report Post'}
+                          </span>
+                        </button>
+                      </>
+                    )}
                   </div>
-                )}
-              </div>
-            )}
+                </>
+              )}
+            </div>
           </div>
         </div>
+      </div>
 
-        {/* 2. Main Post Content Body */}
+      {/* 2. Main Post Content Body (full-width so background & photo cards go edge-to-edge) */}
+      <div className="pb-2">
         {post.originalPostId || post.originalPost ? (
-          <div className="mt-3 sm:mt-3.5 space-y-3">
+          <div className="mt-1.5 space-y-3">
             {/* Sharer's custom commentary/caption */}
-            {post.content && <PostContent content={post.content} />}
+            {post.content && (
+              <PostContent
+                content={post.content}
+                hasMedia={false}
+                className="px-3 sm:px-4"
+              />
+            )}
 
             {isOriginalUnavailable ? (
-              <PostUnavailableCard />
+              <div className="px-3 sm:px-4">
+                <PostUnavailableCard />
+              </div>
             ) : post.originalPost ? (
               /* Embedded Original Post Card */
-              <div className="rounded-xl border border-[#e4e6eb] bg-[#f8f9fa] px-2.5 py-2 sm:px-3 dark:border-[#393a3b] dark:bg-[#18191a]/70 space-y-2 transition-colors">
+              <div className="mx-3 sm:mx-4 rounded-xl border border-[#e4e6eb] bg-[#f8f9fa] px-2.5 py-2.5 sm:px-3 dark:border-[#393a3b] dark:bg-[#18191a]/70 space-y-2.5 transition-colors">
                 {/* Original Author Header */}
                 <div className="flex items-center justify-between gap-2.5">
                   <Link
@@ -300,7 +466,7 @@ export function FeedItem({ post }: FeedItemProps) {
                           <span>@{post.originalPost.author.username}</span>
                         )}
                         <span>•</span>
-                        <span>{formatDate(post.originalPost.createdAt)}</span>
+                        <span>{formatDate(post.originalPost.createdAt, locale)}</span>
                       </div>
                     </div>
                   </Link>
@@ -308,28 +474,73 @@ export function FeedItem({ post }: FeedItemProps) {
 
                 {/* Original Post Content */}
                 <div>
-                  {post.originalPost.type === 'DUA' && <DuaPostCard post={post.originalPost} />}
-                  {post.originalPost.type === 'BLOOD_REQUEST' && <BloodPostCard post={post.originalPost} />}
-                  {post.originalPost.type === 'QUESTION' && <QuestionPostCard post={post.originalPost} />}
-                  {post.originalPost.type === 'ANNOUNCEMENT' && <AnnouncementCard post={post.originalPost} />}
-                  {post.originalPost.type === 'TEXT' && <TextPostCard post={post.originalPost} />}
+                  {post.originalPost.type === 'DUA' && (
+                    <DuaPostCard
+                      post={post.originalPost}
+                      isEmbedded
+                      onOpenPhoto={handleOpenPhotoFor(post.originalPost)}
+                    />
+                  )}
+                  {post.originalPost.type === 'BLOOD_REQUEST' && (
+                    <BloodPostCard
+                      post={post.originalPost}
+                      isEmbedded
+                      onOpenPhoto={handleOpenPhotoFor(post.originalPost)}
+                    />
+                  )}
+                  {post.originalPost.type === 'QUESTION' && (
+                    <QuestionPostCard post={post.originalPost} />
+                  )}
+                  {post.originalPost.type === 'ANNOUNCEMENT' && (
+                    <AnnouncementCard post={post.originalPost} />
+                  )}
+                  {post.originalPost.type === 'TEXT' && (
+                    <TextPostCard
+                      post={post.originalPost}
+                      isEmbedded
+                      onOpenPhoto={handleOpenPhotoFor(post.originalPost)}
+                    />
+                  )}
                 </div>
               </div>
             ) : null}
           </div>
         ) : (
-          <div className="mt-3 sm:mt-3.5">
-            {post.type === 'DUA' && <DuaPostCard post={post} />}
-            {post.type === 'BLOOD_REQUEST' && <BloodPostCard post={post} />}
-            {post.type === 'QUESTION' && <QuestionPostCard post={post} />}
-            {post.type === 'ANNOUNCEMENT' && <AnnouncementCard post={post} />}
-            {post.type === 'TEXT' && <TextPostCard post={post} />}
+          <div className="mt-1.5">
+            {post.type === 'DUA' && (
+              <DuaPostCard
+                post={post}
+                onOpenPhoto={handleOpenPhotoFor(post)}
+              />
+            )}
+            {post.type === 'BLOOD_REQUEST' && (
+              <BloodPostCard
+                post={post}
+                onOpenPhoto={handleOpenPhotoFor(post)}
+              />
+            )}
+            {post.type === 'QUESTION' && (
+              <div className="px-3 sm:px-4">
+                <QuestionPostCard post={post} />
+              </div>
+            )}
+            {post.type === 'ANNOUNCEMENT' && (
+              <div className="px-3 sm:px-4">
+                <AnnouncementCard post={post} />
+              </div>
+            )}
+            {post.type === 'TEXT' && (
+              <TextPostCard
+                post={post}
+                onOpenPhoto={handleOpenPhotoFor(post)}
+              />
+            )}
           </div>
         )}
       </div>
 
       {/* Action Buttons Bar with icons & counts, aligned to start */}
-      <div className="flex items-center justify-start gap-4 sm:gap-6 px-3 py-1.5 text-xs font-semibold border-t border-[#e4e6eb]/70 dark:border-[#393a3b]/70 select-none">
+      <div className="flex items-center justify-start gap-4 sm:gap-6 px-3 pt-0 pb-1 text-xs font-semibold border-t border-[#e4e6eb]/70 dark:border-[#393a3b]/70 select-none">
         {/* Reaction (LIKE / Ameen) */}
         <button
           type="button"
@@ -547,16 +758,20 @@ export function FeedItem({ post }: FeedItemProps) {
               </div>
               <div>
                 <h3 className="text-base font-bold text-[#050505] dark:text-[#e4e6eb]">
-                  Delete Post?
+                  {locale === 'bn' ? 'পোস্টটি মুছবেন?' : 'Delete Post?'}
                 </h3>
                 <p className="text-xs text-[#65676b] dark:text-[#b0b3b8]">
-                  This action cannot be undone.
+                  {locale === 'bn'
+                    ? 'এই কাজটি বাতিল করা যাবে না।'
+                    : 'This action cannot be undone.'}
                 </p>
               </div>
             </div>
 
             <p className="mt-3.5 text-xs sm:text-sm text-[#65676b] dark:text-[#b0b3b8] leading-relaxed">
-              Are you sure you want to permanently remove this post?
+              {locale === 'bn'
+                ? 'আপনি কি নিশ্চিত যে এই পোস্টটি স্থায়ীভাবে মুছে ফেলতে চান?'
+                : 'Are you sure you want to permanently remove this post?'}
             </p>
 
             <div className="mt-5 flex items-center justify-end gap-2.5">
@@ -564,9 +779,9 @@ export function FeedItem({ post }: FeedItemProps) {
                 type="button"
                 disabled={isDeletingPost}
                 onClick={() => setShowDeleteConfirm(false)}
-                className="rounded-xl border border-gray-200 px-4 py-2 text-xs font-semibold text-[#65676b] hover:bg-[#f0f2f5] dark:border-gray-700 dark:text-[#b0b3b8] dark:hover:bg-[#3a3b3c] transition-colors"
+                className="rounded-xl border border-gray-200 px-4 py-2 text-xs font-semibold text-[#65676b] hover:bg-[#f0f2f5] dark:border-gray-700 dark:text-[#b0b3b8] dark:hover:bg-[#3a3b3c] transition-colors cursor-pointer"
               >
-                Cancel
+                {locale === 'bn' ? 'বাতিল' : 'Cancel'}
               </button>
               <button
                 type="button"
@@ -576,17 +791,17 @@ export function FeedItem({ post }: FeedItemProps) {
                   soundEffects.playDelete();
                   deletePost(post.id);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50 transition-colors shadow-xs"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50 transition-colors shadow-xs cursor-pointer"
               >
                 {isDeletingPost ? (
                   <>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    <span>Deleting...</span>
+                    <span>{locale === 'bn' ? 'মুছা হচ্ছে...' : 'Deleting...'}</span>
                   </>
                 ) : (
                   <>
                     <Trash2 className="h-3.5 w-3.5" />
-                    <span>Delete</span>
+                    <span>{locale === 'bn' ? 'হ্যাঁ, মুছে ফেলুন' : 'Delete'}</span>
                   </>
                 )}
               </button>
@@ -612,6 +827,30 @@ export function FeedItem({ post }: FeedItemProps) {
         onSelectSlot={handleSelectTimeSlot}
         onRemove={post.viewer?.hasSaved ? handleRemoveFromSaved : undefined}
         itemTitle={post.dua?.title || post.content?.slice(0, 40) || undefined}
+      />
+
+      {/* Fullscreen Photo Lightbox Modal */}
+      <PhotoLightboxModal
+        isOpen={Boolean(lightboxState)}
+        images={lightboxState?.images || []}
+        initialIndex={lightboxState?.index || 0}
+        authorName={lightboxState?.authorName}
+        caption={lightboxState?.caption}
+        onClose={() => setLightboxState(null)}
+      />
+
+      {/* Edit Post Modal */}
+      <EditPostModal
+        isOpen={showEditModal}
+        onClose={() => setShowEditModal(false)}
+        post={post}
+      />
+
+      {/* Report Post Modal */}
+      <ReportPostModal
+        isOpen={showReportModal}
+        onClose={() => setShowReportModal(false)}
+        post={post}
       />
     </article>
   );

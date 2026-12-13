@@ -11,7 +11,7 @@ import { canManageGroup } from '../utils/group-permissions';
 import { ROUTES } from '@/constants/routes';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { Globe, Lock, Users, MessageSquare, Settings } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonVariants } from '@/components/ui/Button';
 
 export interface GroupHeaderProps {
   group: GroupDetail;
@@ -82,15 +82,17 @@ export function GroupHeader({ group }: GroupHeaderProps) {
               <GroupActionButton group={group} size="md" />
 
               {isManager && (
-                <Link href={ROUTES.GROUPS.SETTINGS(group.slug)}>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    className="rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800"
-                  >
-                    <Settings className="h-3.5 w-3.5 mr-1" />
-                    <span>{locale === 'bn' ? 'ম্যানেজ' : 'Manage'}</span>
-                  </Button>
+                <Link
+                  href={ROUTES.GROUPS.SETTINGS(group.slug)}
+                  className={buttonVariants({
+                    size: 'sm',
+                    variant: 'secondary',
+                    className:
+                      'rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800',
+                  })}
+                >
+                  <Settings className="h-3.5 w-3.5 mr-1" />
+                  <span>{locale === 'bn' ? 'ম্যানেজ' : 'Manage'}</span>
                 </Link>
               )}
             </div>

@@ -133,7 +133,9 @@ export function ConversationDetailsPanel({
             )}
             <div>
               <p className="text-sm font-semibold text-[#050505] dark:text-white">
-                {locale === 'bn' ? 'বিজ্ঞপ্তি বন্ধ রাখুন' : 'Mute Notifications'}
+                {locale === 'bn'
+                  ? 'বিজ্ঞপ্তি বন্ধ রাখুন'
+                  : 'Mute Notifications'}
               </p>
               <p className="text-[11px] text-[#65676b] dark:text-[#b0b3b8]">
                 {isMuted
@@ -149,7 +151,9 @@ export function ConversationDetailsPanel({
           <span
             className={cn(
               'h-5 w-9 rounded-full transition-colors relative flex items-center px-0.5',
-              isMuted ? 'bg-primary-500 justify-end' : 'bg-gray-300 dark:bg-gray-600 justify-start',
+              isMuted
+                ? 'bg-primary-500 justify-end'
+                : 'bg-gray-300 dark:bg-gray-600 justify-start'
             )}
           >
             <span className="h-4 w-4 rounded-full bg-white shadow-xs" />
@@ -160,7 +164,9 @@ export function ConversationDetailsPanel({
         <div className="p-3.5 rounded-2xl bg-primary-50/70 dark:bg-primary-950/40 border border-primary-100 dark:border-primary-900/50 mt-4 text-left">
           <div className="flex items-center gap-2 text-primary-700 dark:text-primary-300 text-xs font-bold mb-1">
             <Heart className="h-4 w-4 text-primary-500 fill-primary-500" />
-            <span>{locale === 'bn' ? 'উত্তম আচরণ ও শান্তি' : 'Peace & Kindness'}</span>
+            <span>
+              {locale === 'bn' ? 'উত্তম আচরণ ও শান্তি' : 'Peace & Kindness'}
+            </span>
           </div>
           <p className="text-[11px] text-primary-800/80 dark:text-primary-300/80 leading-relaxed">
             {locale === 'bn'

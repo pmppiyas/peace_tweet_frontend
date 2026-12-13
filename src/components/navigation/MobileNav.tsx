@@ -17,7 +17,6 @@ import { useLanguage } from '@/providers/LanguageProvider';
 import { useUnreadNotificationsCount } from '@/features/notifications/hooks/useNotifications';
 import { useTotalUnreadCount } from '@/features/chat';
 import { useUiStore } from '@/stores/uiStore';
-import { MobileComposerModal } from '@/features/feed/components/MobileComposerModal';
 import { cn } from '@/lib/utils/cn';
 import { ROUTES } from '@/constants/routes';
 
@@ -40,8 +39,7 @@ export function MobileNav() {
     );
 
   const {
-    isMobileComposerOpen,
-    setMobileComposerOpen,
+    openComposer,
     isUploadingPost,
     isPostUploadSuccess,
     isMenuDrawerOpen,
@@ -56,7 +54,7 @@ export function MobileNav() {
       router.push(ROUTES.LOGIN);
       return;
     }
-    setMobileComposerOpen(true);
+    openComposer({ mode: 'TEXT' });
   };
 
   const navItems = [
@@ -233,12 +231,6 @@ export function MobileNav() {
           );
         })}
       </nav>
-
-      {/* Mobile Composer Modal with top-falling animation */}
-      <MobileComposerModal
-        isOpen={isMobileComposerOpen}
-        onClose={() => setMobileComposerOpen(false)}
-      />
     </div>
   );
 }

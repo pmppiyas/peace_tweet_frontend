@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { Container } from '@/components/layout/Container';
 import { Sidebar } from '@/components/layout/Sidebar';
-import { Button } from '@/components/ui/Button';
+import { buttonVariants } from '@/components/ui/Button';
 import { ROUTES } from '@/constants/routes';
 
 export function PurposeView() {
@@ -293,26 +293,30 @@ export function PurposeView() {
                 </p>
 
                 <div className="mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
-                  <Link href={ROUTES.FEEDBACK}>
-                    <Button
-                      variant="secondary"
-                      size="md"
-                      className="rounded-xl bg-white text-primary-700 hover:bg-white/95 font-bold text-xs sm:text-sm shadow-xs"
-                    >
-                      <MessageSquare className="h-4 w-4 mr-1.5 text-primary-600" />
-                      <span>ফিডব্যাক ফর্ম ওপেন করুন</span>
-                    </Button>
+                  <Link
+                    href={ROUTES.FEEDBACK}
+                    className={buttonVariants({
+                      variant: 'secondary',
+                      size: 'md',
+                      className:
+                        'rounded-xl bg-white text-primary-700 hover:bg-white/95 font-bold text-xs sm:text-sm shadow-xs',
+                    })}
+                  >
+                    <MessageSquare className="h-4 w-4 mr-1.5 text-primary-600" />
+                    <span>ফিডব্যাক ফর্ম ওপেন করুন</span>
                   </Link>
 
-                  <a href="mailto:connect@peacetweet.com">
-                    <Button
-                      variant="outline"
-                      size="md"
-                      className="rounded-xl border border-white/50 bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm shadow-xs backdrop-blur-xs"
-                    >
-                      <Mail className="h-4 w-4 mr-1.5 text-white" />
-                      <span>connect@peacetweet.com</span>
-                    </Button>
+                  <a
+                    href="mailto:connect@peacetweet.com"
+                    className={buttonVariants({
+                      variant: 'outline',
+                      size: 'md',
+                      className:
+                        'rounded-xl border border-white/50 bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm shadow-xs backdrop-blur-xs',
+                    })}
+                  >
+                    <Mail className="h-4 w-4 mr-1.5 text-white" />
+                    <span>connect@peacetweet.com</span>
                   </a>
                 </div>
               </div>
