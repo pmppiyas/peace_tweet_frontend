@@ -570,22 +570,23 @@ export function MobileComposerModal({
   }
 
   const pageContent = (
-    <div
-      className={cn(
-        'fixed inset-0 z-[100] flex items-stretch md:items-center justify-center md:bg-black/60 md:backdrop-blur-xs md:p-4 transition-opacity duration-200',
-        isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
-      )}
-      onClick={handleClose}
-    >
+    <>
       <div
-        onClick={(e) => e.stopPropagation()}
         className={cn(
-          'w-full h-full md:h-auto md:max-h-[90vh] md:max-w-[600px] bg-white dark:bg-[#18191a] md:rounded-3xl md:border md:border-[#e4e6eb] md:dark:border-[#393a3b] md:shadow-2xl flex flex-col overflow-hidden transition-transform duration-300 ease-out',
-          isVisible
-            ? 'translate-y-0 md:scale-100'
-            : '-translate-y-full md:translate-y-4 md:scale-95'
+          'fixed inset-0 z-[100] flex items-stretch md:items-center justify-center md:bg-black/60 md:backdrop-blur-xs md:p-4 transition-opacity duration-200',
+          isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
+        onClick={handleClose}
       >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className={cn(
+            'w-full h-full md:h-auto md:min-h-[460px] md:max-h-[90vh] md:max-w-[600px] bg-white dark:bg-[#18191a] md:rounded-3xl md:border md:border-[#e4e6eb] md:dark:border-[#393a3b] md:shadow-2xl flex flex-col overflow-hidden transition-transform duration-300 ease-out',
+            isVisible
+              ? 'translate-y-0 md:scale-100'
+              : '-translate-y-full md:translate-y-4 md:scale-95'
+          )}
+        >
         {/* Hidden file input */}
         <input
           ref={fileInputRef}
@@ -770,7 +771,12 @@ export function MobileComposerModal({
           postType={postType}
           mediaUrls={mediaUrls}
           selectedBackground={selectedBackground}
-          onSelectBackground={setSelectedBackground}
+          onSelectBackground={(bg) => {
+            setSelectedBackground(bg);
+            if (!bg) {
+              setShowBackgroundPicker(false);
+            }
+          }}
           showBackgroundPicker={showBackgroundPicker}
           onToggleBackgroundPicker={() =>
             setShowBackgroundPicker((prev) => !prev)
@@ -784,31 +790,30 @@ export function MobileComposerModal({
           locale={locale}
           onFocusInput={focusContentInput}
         />
-
-        {/* 4. FEELINGS MODAL */}
-        <ComposerFeelingsModal
-          visible={showFeelingPicker}
-          onClose={() => setShowFeelingPicker(false)}
-          selectedFeelingId={feeling}
-          onSelectFeeling={setFeeling}
-          locale={locale}
-        />
-
-        {/* 5. BACKGROUND STYLE SHEET */}
-        <ComposerBackgroundSheetModal
-          visible={showBackgroundSheet}
-          onClose={() => setShowBackgroundSheet(false)}
-          selectedBackground={selectedBackground}
-          onSelectBackground={(bg) => {
-            setSelectedBackground(bg);
-            if (!bg) {
-              setShowBackgroundPicker(false);
-            }
-          }}
-          locale={locale}
-        />
+        </div>
       </div>
-    </div>
+
+      {/* 4. FEELINGS MODAL (Rendered outside overflow-hidden/transformed container) */}
+      <ComposerFeelingsModal
+        visible={showFeelingPicker}
+        onClose={() => setShowFeelingPicker(false)}
+        selectedFeelingId={feeling}
+        onSelectFeeling={setFeeling}
+        locale={locale}
+      />
+
+      {/* 5. BACKGROUND STYLE SHEET (Rendered outside overflow-hidden/transformed container) */}
+      <ComposerBackgroundSheetModal
+        visible={showBackgroundSheet}
+        onClose={() => setShowBackgroundSheet(false)}
+        selectedBackground={selectedBackground}
+        onSelectBackground={(bg) => {
+          setSelectedBackground(bg);
+          setShowBackgroundPicker(Boolean(bg && bg.type !== 'none'));
+        }}
+        locale={locale}
+      />
+    </>
   );
 
   return createPortal(pageContent, document.body);

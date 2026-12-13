@@ -29,7 +29,10 @@ export function ComposerBackgroundSheetModal({
   return (
     <div
       className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/50 sm:p-4 animate-in fade-in duration-150 select-none"
-      onClick={onClose}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClose();
+      }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -100,6 +103,7 @@ export function ComposerBackgroundSheetModal({
                     } else {
                       onSelectBackground(bg);
                     }
+                    onClose();
                   }}
                   className="flex flex-col items-center cursor-pointer group focus:outline-none"
                 >
