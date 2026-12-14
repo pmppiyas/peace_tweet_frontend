@@ -336,7 +336,36 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         (old = 0) => old + 1
       );
 
-      // 3. Update notification listing cache optimistically
+      // 3. Update notification listing cache immediately (even before dropdown opens)
+      queryClient.setQueryData<any>(
+        notificationKeys.list(undefined),
+        (old: any) => {
+          if (!old || !Array.isArray(old?.data)) {
+            return {
+              success: true,
+              data: [notification],
+              meta: {
+                page: 1,
+                limit: 40,
+                total: 1,
+                totalPages: 1,
+                unreadCount: 1,
+              },
+            };
+          }
+          if (old.data.some((n: any) => n.id === notification?.id)) return old;
+          return {
+            ...old,
+            data: [notification, ...old.data],
+            meta: {
+              ...old.meta,
+              total: (old.meta?.total || 0) + 1,
+              unreadCount: (old.meta?.unreadCount || 0) + 1,
+            },
+          };
+        }
+      );
+
       queryClient.setQueriesData<any>(
         { queryKey: notificationKeys.all },
         (old: any) => {
@@ -357,15 +386,17 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         }
       );
 
-      // 4. Invalidate all notification queries so closed dropdowns & pages refetch fresh data
-      queryClient.invalidateQueries({
-        queryKey: notificationKeys.unreadCount(),
-        refetchType: 'all',
-      });
-      queryClient.invalidateQueries({
-        queryKey: notificationKeys.all,
-        refetchType: 'all',
-      });
+      // 4. Only refetch if the incoming payload is incomplete; otherwise keep instant socket state
+      if (!notification?.id || !notification?.actor) {
+        queryClient.invalidateQueries({
+          queryKey: notificationKeys.unreadCount(),
+          refetchType: 'active',
+        });
+        queryClient.invalidateQueries({
+          queryKey: notificationKeys.all,
+          refetchType: 'active',
+        });
+      }
     };
 
     const updatePostStatsInCaches = (

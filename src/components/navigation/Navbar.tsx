@@ -16,7 +16,10 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/providers/LanguageProvider';
-import { useUnreadNotificationsCount } from '@/features/notifications/hooks/useNotifications';
+import {
+  useNotifications,
+  useUnreadNotificationsCount,
+} from '@/features/notifications/hooks/useNotifications';
 import { NotificationDropdown } from '@/features/notifications/components/NotificationDropdown';
 import { MessengerDropdown, useTotalUnreadCount } from '@/features/chat';
 import { useChatStore } from '@/stores/useChatStore';
@@ -88,6 +91,8 @@ export function Navbar() {
 
   const { data: unreadNotificationsCount = 0 } =
     useUnreadNotificationsCount(isAuthenticated);
+  // Pre-warm notifications list so dropdown opens instantaneously on new socket events
+  useNotifications(undefined, isAuthenticated);
   const unreadMessagesCount = useTotalUnreadCount();
   const isAuthPage =
     pathname === ROUTES.LOGIN ||
