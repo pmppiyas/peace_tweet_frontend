@@ -2,11 +2,13 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
 import { GroupDetail } from '../types/groups.types';
 import { Card } from '@/components/ui/Card';
 import { BookOpen, Image as ImageIcon, Smile } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
+import { ROUTES } from '@/constants/routes';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { useUiStore } from '@/stores/uiStore';
 import { soundEffects } from '@/lib/sound/soundEffects';
@@ -32,9 +34,12 @@ export function GroupComposer({ group }: GroupComposerProps) {
     <Card className="border border-[#e4e6eb] bg-white p-3 sm:p-4 shadow-2xs dark:border-[#393a3b] dark:bg-[#242526] rounded-2xl overflow-hidden w-full">
       <div className="w-full">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 w-full">
-          <div
+          <Link
+            href={user?.username ? ROUTES.USER_PROFILE(user.username) : ROUTES.PROFILE}
+            title={user?.name || (locale === 'bn' ? 'প্রোফাইল দেখুন' : 'View profile')}
+            aria-label={user?.name || (locale === 'bn' ? 'প্রোফাইল দেখুন' : 'View profile')}
             className={cn(
-              'relative flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full font-bold text-xs sm:text-sm select-none overflow-hidden shadow-xs',
+              'relative flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full font-bold text-xs sm:text-sm select-none overflow-hidden shadow-xs cursor-pointer transition-transform active:scale-95',
               !user?.avatarUrl
                 ? 'bg-primary-500 text-white'
                 : 'bg-[#f0f2f5] dark:bg-[#3a3b3c]'
@@ -53,7 +58,7 @@ export function GroupComposer({ group }: GroupComposerProps) {
                 {user?.name ? user.name.charAt(0).toUpperCase() : '🕊️'}
               </span>
             )}
-          </div>
+          </Link>
 
           <button
             type="button"

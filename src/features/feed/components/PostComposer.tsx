@@ -84,7 +84,12 @@ export function PostComposer({ className }: PostComposerProps = {}) {
     >
       <div className="w-full">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 w-full">
-          <div className="relative flex items-center justify-center shrink-0">
+          <Link
+            href={user?.username ? ROUTES.USER_PROFILE(user.username) : ROUTES.PROFILE}
+            title={user?.name || (locale === 'bn' ? 'প্রোফাইল দেখুন' : 'View profile')}
+            aria-label={user?.name || (locale === 'bn' ? 'প্রোফাইল দেখুন' : 'View profile')}
+            className="relative flex items-center justify-center shrink-0 rounded-full cursor-pointer transition-transform active:scale-95"
+          >
             {isUploadingPost && (
               <>
                 <div className="absolute -inset-1.5 rounded-full border-[2.5px] border-transparent border-t-primary-500 border-r-primary-500 animate-spin" />
@@ -117,7 +122,7 @@ export function PostComposer({ className }: PostComposerProps = {}) {
                 </span>
               )}
             </div>
-          </div>
+          </Link>
 
           {isSuccessActive ? (
             <div className="h-9 sm:h-10 flex-1 min-w-0 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700/60 px-4 text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-300 flex items-center justify-between animate-in fade-in zoom-in-95 duration-200 select-none overflow-hidden">

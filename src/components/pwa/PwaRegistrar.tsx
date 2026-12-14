@@ -1,36 +1,36 @@
 'use client';
 
-import React, { useEffect } from 'react';
-import { PwaInstallBanner } from './PwaInstallBanner';
+import { useEffect } from 'react';
 
+/**
+ * Unregisters any legacy PWA service workers so only direct APK downloads are offered.
+ */
 export function PwaRegistrar() {
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker
-          .register('/sw.js')
-          .then((registration) => {
-            // Check for updates periodically
-            registration.onupdatefound = () => {
-              const installingWorker = registration.installing;
-              if (installingWorker) {
-                installingWorker.onstatechange = () => {
-                  if (
-                    installingWorker.state === 'installed' &&
-                    navigator.serviceWorker.controller
-                  ) {
-                    console.log('PeaceTweet: New version available. Refresh to update.');
-                  }
-                };
-              }
-            };
-          })
-          .catch((err) => {
-            console.warn('PeaceTweet: Service Worker registration failed:', err);
-          });
-      });
+    if (typeof window === 'undefined') return;
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((registrations) => {
+          for (const registration of registrations) {
+            registration.unregister().catch(() => {});
+          }
+        })
+        .catch(() => {});
+    }
+    if ('caches' in window) {
+      caches
+        .keys()
+        .then((keys) => {
+          for (const key of keys) {
+            if (key.startsWith('peacetweet-cache')) {
+              caches.delete(key).catch(() => {});
+            }
+          }
+        })
+        .catch(() => {});
     }
   }, []);
 
-  return <PwaInstallBanner />;
+  return null;
 }

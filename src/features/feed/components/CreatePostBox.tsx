@@ -47,9 +47,18 @@ export function CreatePostBox() {
       <div className="rounded-xl border border-[#e4e6eb] bg-white p-3 sm:p-3.5 shadow-2xs dark:border-[#393a3b] dark:bg-[#242526]">
         {/* Top Input Trigger */}
         <div className="flex items-center gap-2.5">
-          <div
+          <Link
+            href={
+              user?.username
+                ? ROUTES.USER_PROFILE(user.username)
+                : user
+                  ? ROUTES.PROFILE
+                  : ROUTES.LOGIN
+            }
+            title={user?.name || 'Profile'}
+            aria-label={user?.name || 'Profile'}
             className={cn(
-              'relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-bold text-sm shadow-xs overflow-hidden',
+              'relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-bold text-sm shadow-xs overflow-hidden cursor-pointer transition-transform active:scale-95',
               !user?.avatarUrl
                 ? 'bg-primary-500 text-white'
                 : 'bg-[#f0f2f5] dark:bg-[#3a3b3c]'
@@ -67,7 +76,7 @@ export function CreatePostBox() {
             ) : (
               <span>{user?.name?.charAt(0) || '🕊️'}</span>
             )}
-          </div>
+          </Link>
 
           <button
             onClick={handleOpen}
