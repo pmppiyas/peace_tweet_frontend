@@ -28,6 +28,7 @@ import {
   Sparkles,
   Calculator,
   Trophy,
+  Smartphone,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/providers/LanguageProvider';
@@ -440,6 +441,34 @@ export function MenuDrawer({ isOpen, onClose }: MenuDrawerProps) {
                 </button>
               </div>
             </div>
+
+            {/* Direct Android APK Download */}
+            <a
+              href="/PeaceTweet.apk"
+              download="PeaceTweet.apk"
+              onClick={onClose}
+              className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500/10 to-teal-500/10 hover:from-emerald-500/20 hover:to-teal-500/20 text-xs font-bold text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 transition-all cursor-pointer select-none"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-2xs">
+                  <Smartphone className="h-4 w-4" />
+                </div>
+                <div className="flex flex-col text-left">
+                  <span>
+                    {locale === 'bn'
+                      ? 'PeaceTweet অ্যান্ড্রয়েড অ্যাপ'
+                      : 'Download Android App'}
+                  </span>
+                  <span className="text-[10px] font-medium text-[#65676b] dark:text-[#b0b3b8]">
+                    PeaceTweet.apk • 20.6 MB
+                  </span>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-600 text-white px-2.5 py-1 rounded-full shadow-2xs">
+                <Download className="h-3 w-3" />
+                <span>APK</span>
+              </span>
+            </a>
 
             {/* Install PeaceTweet App Button (if not already installed) */}
             {!isInstalled && isInstallable && (

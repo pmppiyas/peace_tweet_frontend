@@ -52,11 +52,12 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Network-only for API calls, auth routes, and socket requests
+  // Network-only for API calls, auth routes, socket requests, and APK downloads
   if (
     url.pathname.startsWith('/api') ||
     url.pathname.includes('/auth') ||
-    url.pathname.includes('/socket.io')
+    url.pathname.includes('/socket.io') ||
+    url.pathname.toLowerCase().endsWith('.apk')
   ) {
     return;
   }

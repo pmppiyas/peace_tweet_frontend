@@ -15,6 +15,7 @@ import {
   Sparkles,
   Calculator,
   Trophy,
+  Smartphone,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/providers/LanguageProvider';
@@ -123,6 +124,15 @@ export function Sidebar({ className }: SidebarProps = {}) {
       href: ROUTES.SETTINGS,
       icon: Settings,
       iconBg: 'bg-gray-600 text-white',
+    },
+    {
+      id: 'sidebar-android-apk',
+      label: locale === 'bn' ? 'অ্যান্ড্রয়েড অ্যাপ' : 'Android App',
+      href: '/PeaceTweet.apk',
+      download: 'PeaceTweet.apk',
+      icon: Smartphone,
+      iconBg: 'bg-emerald-600 text-white',
+      badge: 'APK',
     },
     ...(isAdmin
       ? [

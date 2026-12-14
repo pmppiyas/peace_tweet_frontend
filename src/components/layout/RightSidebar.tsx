@@ -2,12 +2,19 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { TrendingUp, Sparkles, RefreshCw, ShieldCheck } from 'lucide-react';
+import {
+  TrendingUp,
+  Sparkles,
+  RefreshCw,
+  ShieldCheck,
+  Smartphone,
+  Download,
+} from 'lucide-react';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { ROUTES } from '@/constants/routes';
 
 export function RightSidebar() {
-  const { t, formatNumber } = useLanguage();
+  const { t, locale, formatNumber } = useLanguage();
   const [tasbihCount, setTasbihCount] = useState(0);
   const [activeZikrIndex, setActiveZikrIndex] = useState(0);
 
@@ -104,7 +111,36 @@ export function RightSidebar() {
         </div>
       </div>
 
-      {/* 3. Footer / Community Tag */}
+      {/* 3. Direct Android APK Download Card */}
+      <div className="rounded-xl border border-[#e4e6eb] bg-white p-3.5 shadow-2xs dark:border-[#393a3b] dark:bg-[#242526] space-y-2.5">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+            <Smartphone className="h-4.5 w-4.5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold text-[#050505] dark:text-[#e4e6eb] truncate">
+              {locale === 'bn'
+                ? 'PeaceTweet মোবাইল অ্যাপ'
+                : 'PeaceTweet Android App'}
+            </p>
+            <p className="text-[11px] text-[#65676b] dark:text-[#b0b3b8]">
+              PeaceTweet.apk • 20.6 MB
+            </p>
+          </div>
+        </div>
+        <a
+          href="/PeaceTweet.apk"
+          download="PeaceTweet.apk"
+          className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 py-2 px-3 text-xs font-bold text-white shadow-2xs transition-colors"
+        >
+          <Download className="h-3.5 w-3.5" />
+          <span>
+            {locale === 'bn' ? 'APK ডাউনলোড করুন' : 'Download APK'}
+          </span>
+        </a>
+      </div>
+
+      {/* 4. Footer / Community Tag */}
       <div className="px-2 text-[11px] text-[#65676b] dark:text-[#b0b3b8] space-y-1">
         <p className="flex items-center gap-1 font-semibold text-[#050505] dark:text-[#e4e6eb]">
           <ShieldCheck className="h-3.5 w-3.5 text-primary-500" />

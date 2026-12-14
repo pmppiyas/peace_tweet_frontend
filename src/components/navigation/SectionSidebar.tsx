@@ -15,6 +15,7 @@ export interface SidebarNavItem {
   exact?: boolean;
   count?: number;
   badge?: string;
+  download?: string;
   onClick?: () => void;
 }
 
@@ -98,18 +99,15 @@ export function SectionSidebar({
               ? pathname === item.href
               : pathname.startsWith(item.href);
 
-          return (
-            <Link
-              key={item.id}
-              href={item.href}
-              onClick={item.onClick}
-              className={cn(
-                'flex items-center justify-between rounded-xl px-2.5 py-2 transition-colors',
-                isActive
-                  ? 'bg-[#e4e6eb] dark:bg-[#3a3b3c] font-bold text-primary-700 dark:text-primary-400'
-                  : 'text-[#050505] dark:text-[#e4e6eb] hover:bg-[#e4e6eb]/80 dark:hover:bg-[#3a3b3c] font-semibold text-[15px]'
-              )}
-            >
+          const itemClassName = cn(
+            'flex items-center justify-between rounded-xl px-2.5 py-2 transition-colors',
+            isActive
+              ? 'bg-[#e4e6eb] dark:bg-[#3a3b3c] font-bold text-primary-700 dark:text-primary-400'
+              : 'text-[#050505] dark:text-[#e4e6eb] hover:bg-[#e4e6eb]/80 dark:hover:bg-[#3a3b3c] font-semibold text-[15px]'
+          );
+
+          const itemInner = (
+            <>
               <div className="flex items-center gap-3 min-w-0">
                 <div
                   className={cn(
@@ -135,6 +133,31 @@ export function SectionSidebar({
                   {item.badge}
                 </span>
               )}
+            </>
+          );
+
+          if (item.download) {
+            return (
+              <a
+                key={item.id}
+                href={item.href}
+                download={item.download}
+                onClick={item.onClick}
+                className={itemClassName}
+              >
+                {itemInner}
+              </a>
+            );
+          }
+
+          return (
+            <Link
+              key={item.id}
+              href={item.href}
+              onClick={item.onClick}
+              className={itemClassName}
+            >
+              {itemInner}
             </Link>
           );
         })}
