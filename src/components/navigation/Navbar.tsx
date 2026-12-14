@@ -423,13 +423,13 @@ export function Navbar() {
       )}
     >
       <Container
-        size="2xl"
-        className="h-full px-0 sm:px-0 md:px-0 lg:px-6 2xl:px-8"
+        size="lg"
+        className="h-full px-0 sm:px-0 md:px-0 lg:px-6"
       >
         {/* Header container matching layout of the page */}
-        <div className="flex items-center justify-between h-full gap-4 lg:gap-6 2xl:gap-8 w-full">
-          {/* Left Column: Brand Logo + Search Button (Matches Sidebar: lg:w-60 xl:w-64 2xl:w-72) */}
-          <div className="flex items-center gap-3 sm:gap-4 shrink-0 lg:w-60 xl:w-64 2xl:w-72 z-10">
+        <div className="flex items-center justify-between h-full gap-4 lg:gap-6 w-full">
+          {/* Left Column: Brand Logo + Search Button (Matches Sidebar: lg:w-60) */}
+          <div className="flex items-center gap-3 sm:gap-4 shrink-0 lg:w-60 z-10">
             <Link href="/" className="flex items-center gap-2.5 shrink-0">
               <span className="h-10 flex items-center text-2xl sm:text-[27px] font-black tracking-tight text-primary-700 dark:text-white select-none leading-none shrink-0">
                 PeaceTweet
@@ -500,8 +500,8 @@ export function Navbar() {
             </div>
           )}
 
-          {/* Right Column: Circular Action Buttons (Matches RightSidebar: lg:w-auto xl:w-80 2xl:w-88) */}
-          <div className="flex items-center justify-end shrink-0 lg:w-auto xl:w-80 2xl:w-88 z-10">
+          {/* Right Column: Circular Action Buttons (Matches RightSidebar: lg:w-auto xl:w-72) */}
+          <div className="flex items-center justify-end shrink-0 lg:w-auto xl:w-72 z-10">
             {rightActionButtons}
           </div>
         </div>

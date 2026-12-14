@@ -54,10 +54,10 @@ export function SavedLayout({ children }: SavedLayoutProps) {
   return (
     <div className="h-[calc(100vh-3.5rem)] overflow-hidden bg-[#f0f2f5] dark:bg-[#18191a]">
       <Container
-        size="2xl"
-        className="h-full px-0 sm:px-0 md:px-0 lg:px-6 2xl:px-8"
+        size="lg"
+        className="h-full px-0 sm:px-0 md:px-0 lg:px-6"
       >
-        <div className="flex h-full justify-between gap-0 lg:gap-6 2xl:gap-8">
+        <div className="flex h-full justify-between gap-0 lg:gap-6">
           {/* 1. Left Column: Saved Routine Sidebar */}
           <SavedSidebar />
 
@@ -97,7 +97,7 @@ export function SavedLayout({ children }: SavedLayoutProps) {
           </main>
 
           {/* 3. Right Column: Digital Tasbih Widget */}
-          <aside className="hidden xl:block w-72 xl:w-80 2xl:w-88 shrink-0 h-full overflow-y-auto overscroll-contain no-scrollbar scrollbar-none py-4 select-none">
+          <aside className="hidden xl:block w-72 shrink-0 h-full overflow-y-auto overscroll-contain no-scrollbar scrollbar-none py-4 select-none">
             <TasbihWidget className="sticky top-0" />
           </aside>
         </div>

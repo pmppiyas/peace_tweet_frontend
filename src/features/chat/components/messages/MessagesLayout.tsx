@@ -286,12 +286,12 @@ export function MessagesLayout() {
           : 'h-[calc(100vh-3.5rem)]'
       )}
     >
-      <Container size="2xl" className="h-full px-0 sm:px-4 lg:px-6 2xl:px-8">
-        <div className="flex h-full gap-4 lg:gap-6 2xl:gap-8">
+      <Container size="lg" className="h-full px-0 sm:px-4 lg:px-6">
+        <div className="flex h-full gap-4 lg:gap-6">
           {/* 1. Left Sidebar: Chats / Conversations Sidebar (In place of main menu sidebar) */}
           <div
             className={cn(
-              'w-full md:w-60 lg:w-60 xl:w-64 2xl:w-72 h-full shrink-0 flex flex-col',
+              'w-full md:w-60 lg:w-60 h-full shrink-0 flex flex-col',
               isChatActive ? 'hidden md:flex' : 'flex'
             )}
           >

@@ -61,8 +61,8 @@ export function LoginView() {
 
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#f0f2f5] dark:bg-[#18191a] px-3 sm:px-8 xl:px-14 py-1 sm:py-2 lg:py-3">
-      <div className="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 xl:gap-16 items-center">
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#f0f2f5] dark:bg-[#18191a] px-3 sm:px-8 py-1 sm:py-2 lg:py-3">
+      <div className="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
         {/* ================= LEFT SIDE: Minimalist & Iconic Brand ================= */}
         <div className="hidden lg:flex lg:col-span-7 flex-col justify-center pr-4 xl:pr-12 select-none">
           <Link href="/" className="inline-block group w-fit">
@@ -94,7 +94,7 @@ export function LoginView() {
           </div>
 
           {/* Main Card */}
-          <div className="w-full max-w-[380px] xl:max-w-[400px] rounded-2xl bg-white dark:bg-[#242526] border border-[#e4e6eb] dark:border-[#393a3b] shadow-xl p-5 sm:p-6">
+          <div className="w-full max-w-[380px] rounded-2xl bg-white dark:bg-[#242526] border border-[#e4e6eb] dark:border-[#393a3b] shadow-xl p-5 sm:p-6">
             <form onSubmit={handleSubmit} className="space-y-2.5">
               {errorMessage && (
                 <div className="rounded-xl bg-red-50 p-2 text-xs text-red-600 font-semibold border border-red-200 dark:bg-red-950/60 dark:border-red-900 dark:text-red-300">

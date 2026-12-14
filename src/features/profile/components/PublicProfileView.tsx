@@ -78,7 +78,7 @@ export function PublicProfileView({ username }: PublicProfileViewProps) {
         baseUrl={baseUrl}
         activeId={activeIdMap[currentTab]}
         activeMobileTabId={mobileTabIdMap[currentTab]}
-        maxWidth="w-full max-w-7xl 2xl:max-w-[1600px]"
+        maxWidth="w-full max-w-7xl"
       >
         <div className="space-y-0 sm:space-y-4 animate-pulse">
           <div className="rounded-none sm:rounded-2xl border-0 border-b sm:border border-[#e4e6eb] bg-white dark:border-[#393a3b] dark:bg-[#242526] overflow-hidden">
@@ -117,7 +117,7 @@ export function PublicProfileView({ username }: PublicProfileViewProps) {
         baseUrl={baseUrl}
         activeId={activeIdMap[currentTab]}
         activeMobileTabId={mobileTabIdMap[currentTab]}
-        maxWidth="w-full max-w-7xl 2xl:max-w-[1600px]"
+        maxWidth="w-full max-w-7xl"
       >
         <Card className="flex flex-col items-center justify-center p-12 text-center border border-dashed border-[#e4e6eb] bg-white rounded-3xl dark:border-[#393a3b] dark:bg-[#242526]">
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400">
@@ -153,7 +153,7 @@ export function PublicProfileView({ username }: PublicProfileViewProps) {
       baseUrl={baseUrl}
       activeId={activeIdMap[currentTab]}
       activeMobileTabId={mobileTabIdMap[currentTab]}
-      maxWidth="w-full max-w-7xl 2xl:max-w-[1600px]"
+      maxWidth="w-full max-w-7xl"
     >
       <ProfileView
         targetUser={profile}

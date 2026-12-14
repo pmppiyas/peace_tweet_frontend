@@ -20,7 +20,7 @@ export function SettingsLayout({
   children,
   activeTab,
   onSelectTab,
-  maxWidth = 'w-full max-w-7xl 2xl:max-w-[1600px]',
+  maxWidth = 'w-full max-w-7xl',
 }: SettingsLayoutProps) {
 
   const { locale } = useLanguage();

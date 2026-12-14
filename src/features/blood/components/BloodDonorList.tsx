@@ -18,7 +18,7 @@ export function BloodDonorList({
 }: BloodDonorListProps) {
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {Array.from({ length: 8 }).map((_, i) => (
           <div
             key={i}
@@ -44,7 +44,7 @@ export function BloodDonorList({
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {donors.map((donor) => (
         <BloodDonorCard key={donor.id} donor={donor} />
       ))}

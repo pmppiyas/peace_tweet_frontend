@@ -48,7 +48,7 @@ export function ProfilePageContent() {
     <ProfileLayout
       activeId={activeIdMap[currentTab]}
       activeMobileTabId={mobileTabIdMap[currentTab]}
-      maxWidth="w-full max-w-7xl 2xl:max-w-[1600px]"
+      maxWidth="w-full max-w-7xl"
     >
       <ProfileView activeSubTab={currentTab} isViewAs={isViewAs} />
     </ProfileLayout>

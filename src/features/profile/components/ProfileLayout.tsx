@@ -28,7 +28,7 @@ export function ProfileLayout({
   children,
   activeId = 'profile-overview',
   activeMobileTabId = 'tab-overview',
-  maxWidth = 'w-full max-w-7xl 2xl:max-w-[1600px]',
+  maxWidth = 'w-full max-w-7xl',
   targetUser,
   baseUrl,
 }: ProfileLayoutProps) {

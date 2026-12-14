@@ -1045,7 +1045,7 @@ export function ProfileView({
       {currentTab === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 sm:gap-4 items-start">
           {/* Left Column: Intro & Summary Cards */}
-          <div className="lg:col-span-5 xl:col-span-4 2xl:col-span-4 space-y-0 sm:space-y-4 divide-y divide-[#e4e6eb] dark:divide-[#393a3b] sm:divide-y-0">
+          <div className="lg:col-span-5 space-y-0 sm:space-y-4 divide-y divide-[#e4e6eb] dark:divide-[#393a3b] sm:divide-y-0">
             {/* Intro Card */}
             <div className="rounded-none sm:rounded-2xl border-0 border-b sm:border border-[#e4e6eb] bg-white px-3.5 py-3 sm:p-5 shadow-none sm:shadow-2xs dark:border-[#393a3b] dark:bg-[#242526] space-y-3 sm:space-y-3.5">
               <h2 className="text-base font-bold text-[#050505] dark:text-white">
@@ -1308,7 +1308,7 @@ export function ProfileView({
           </div>
 
           {/* Right Column: Post Composer & Timeline */}
-          <div className="lg:col-span-7 xl:col-span-8 2xl:col-span-8 space-y-0 sm:space-y-4 divide-y divide-[#e4e6eb] dark:divide-[#393a3b] sm:divide-y-0">
+          <div className="lg:col-span-7 space-y-0 sm:space-y-4 divide-y divide-[#e4e6eb] dark:divide-[#393a3b] sm:divide-y-0">
             {/* Post Composer (Hidden in View As mode or when not owner) */}
             {isOwner && !isViewAs && (
               <div className="bg-white dark:bg-[#242526] rounded-none sm:rounded-2xl border-0 border-b sm:border border-[#e4e6eb] dark:border-[#393a3b] shadow-none sm:shadow-2xs overflow-hidden">

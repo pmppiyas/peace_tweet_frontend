@@ -59,7 +59,7 @@ export function FriendsHomeView() {
         </div>
 
         {isRequestsLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {Array.from({ length: 5 }).map((_, i) => (
               <FriendRequestSkeleton key={i} />
             ))}
@@ -67,7 +67,7 @@ export function FriendsHomeView() {
         ) : receivedRequests.length === 0 ? (
           <FriendsEmptyState type="received" />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {topRequests.map((request) => (
               <FriendRequestCard
                 key={request.id}
@@ -98,7 +98,7 @@ export function FriendsHomeView() {
         </div>
 
         {isFriendsLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {Array.from({ length: 5 }).map((_, i) => (
               <FriendCardSkeleton key={i} />
             ))}
@@ -106,7 +106,7 @@ export function FriendsHomeView() {
         ) : friends.length === 0 ? (
           <FriendsEmptyState type="friends" />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {topFriends.map((friend) => (
               <FriendCard key={friend.id} friend={friend} />
             ))}

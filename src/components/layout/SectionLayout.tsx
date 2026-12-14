@@ -33,10 +33,10 @@ export function SectionLayout({
   mobileTabs = [],
   activeMobileTabId,
   children,
-  maxWidth = 'w-full max-w-7xl 2xl:max-w-[1600px]',
+  maxWidth = 'w-full max-w-7xl',
   className,
   contentClassName,
-  containerSize = '2xl',
+  containerSize = 'lg',
 }: SectionLayoutProps) {
   const pathname = usePathname();
 
@@ -47,7 +47,7 @@ export function SectionLayout({
         className
       )}
     >
-      <Container size={containerSize} className={cn('h-full px-0 sm:px-4 lg:px-6 2xl:px-8', maxWidth)}>
+      <Container size={containerSize} className={cn('h-full px-0 sm:px-4 lg:px-6', maxWidth)}>
 
         <div className="flex flex-col lg:flex-row h-full">
           {/* Dedicated Section Sidebar */}

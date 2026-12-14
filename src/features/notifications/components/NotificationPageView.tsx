@@ -179,8 +179,8 @@ export function NotificationPageView() {
 
   return (
     <div className="h-[calc(100vh-3.5rem)] overflow-hidden bg-white dark:bg-[#18191a] sm:bg-[#f0f2f5]">
-      <Container size="2xl" className="h-full px-0 sm:px-4 lg:px-6 2xl:px-8">
-        <div className="flex h-full justify-between gap-4 lg:gap-6 2xl:gap-8">
+      <Container size="lg" className="h-full px-0 sm:px-4 lg:px-6">
+        <div className="flex h-full justify-between gap-4 lg:gap-6">
           <Sidebar />
 
           <main className="flex-1 w-full min-w-0 h-full overflow-y-auto overscroll-contain no-scrollbar scrollbar-none pb-20 sm:pb-8 px-1 sm:px-0 py-2 sm:py-3 lg:py-4">

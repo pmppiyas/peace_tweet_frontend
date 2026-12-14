@@ -181,7 +181,7 @@ export function ConversationDetailsPanel({
   return (
     <>
       {/* Desktop Column */}
-      <aside className="hidden xl:block w-[300px] xl:w-[320px] h-full border-l border-[#e4e6eb] dark:border-[#393a3b] shrink-0">
+      <aside className="hidden xl:block w-[300px] h-full border-l border-[#e4e6eb] dark:border-[#393a3b] shrink-0">
         {content}
       </aside>
 

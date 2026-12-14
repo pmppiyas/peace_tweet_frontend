@@ -15,9 +15,9 @@ export function Container({
     sm: 'max-w-3xl',
     md: 'max-w-5xl',
     lg: 'max-w-7xl',
-    xl: 'max-w-[1536px]',
-    '2xl': 'max-w-[1600px]',
-    '3xl': 'max-w-[1920px]',
+    xl: 'max-w-7xl',
+    '2xl': 'max-w-7xl',
+    '3xl': 'max-w-7xl',
     full: 'max-w-full',
   };
 

@@ -213,11 +213,11 @@ export function RedeemView() {
   return (
     <div className="h-[calc(100vh-3.5rem)] overflow-hidden bg-[#f0f2f5] dark:bg-[#18191a] text-[#050505] dark:text-[#e4e6eb]">
       <Container
-        size="2xl"
-        className="h-full px-0 sm:px-4 md:px-4 lg:px-6 2xl:px-8"
+        size="lg"
+        className="h-full px-0 sm:px-4 md:px-4 lg:px-6"
       >
-        <div className="flex h-full gap-0 md:gap-4 lg:gap-6 2xl:gap-8">
-          <Sidebar className="hidden md:block w-56 lg:w-60 xl:w-64 2xl:w-72 shrink-0 space-y-2 h-full overflow-y-auto overscroll-contain no-scrollbar scrollbar-none py-4 pr-2 select-none" />
+        <div className="flex h-full gap-0 md:gap-4 lg:gap-6">
+          <Sidebar className="hidden md:block w-56 lg:w-60 shrink-0 space-y-2 h-full overflow-y-auto overscroll-contain no-scrollbar scrollbar-none py-4 pr-2 select-none" />
 
           <main className="flex-1 w-full min-w-0 h-full overflow-y-auto overscroll-contain no-scrollbar scrollbar-none py-3 sm:py-5 lg:py-6 px-2.5 sm:px-4 lg:px-6 pb-24">
             <div className="max-w-3xl mx-auto space-y-4">
