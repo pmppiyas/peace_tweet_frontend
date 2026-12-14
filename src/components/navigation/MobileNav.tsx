@@ -97,7 +97,7 @@ export function MobileNav() {
   return (
     <div
       className={cn(
-        'md:hidden fixed bottom-0 left-0 z-50 w-full border-t border-[#e4e6eb] bg-white/95 backdrop-blur-md dark:border-[#393a3b] dark:bg-[#242526]/95 pb-safe',
+        'md:hidden fixed bottom-0 left-0 z-50 w-full border-t border-[#e4e6eb] bg-white dark:border-[#393a3b] dark:bg-[#242526] pb-safe',
         (isInsideActiveChat ||
           isAuthPage ||
           isMenuDrawerOpen ||
@@ -115,7 +115,7 @@ export function MobileNav() {
                 onClick={handleComposerClick}
                 disabled={isUploadingPost}
                 className={cn(
-                  'relative flex flex-col items-center justify-center -top-2.5 z-20 h-full w-full px-0.5 text-center transition-transform active:scale-90 select-none cursor-pointer group',
+                  'relative flex flex-col items-center justify-center -top-3.5 z-20 h-full w-full px-0.5 text-center transition-transform active:scale-95 select-none cursor-pointer group',
                   isUploadingPost && 'cursor-wait'
                 )}
                 title={item.label}
@@ -128,10 +128,10 @@ export function MobileNav() {
                   )}
                   <div
                     className={cn(
-                      'relative flex h-11 w-11 items-center justify-center rounded-full text-white shadow-lg ring-3 ring-white dark:ring-[#242526] transition-all group-hover:scale-105',
+                      'relative flex h-[52px] w-[52px] items-center justify-center rounded-full text-white shadow-lg border-2 border-white dark:border-[#242526] transition-all group-hover:scale-105',
                       isPostUploadSuccess
                         ? 'bg-emerald-600 shadow-emerald-500/30 ring-emerald-200 dark:ring-emerald-900/50'
-                        : 'bg-primary-500 hover:bg-primary-600 shadow-primary-500/30'
+                        : 'bg-[#0866FF] hover:bg-[#0756db] shadow-[#0866FF]/30'
                     )}
                   >
                     {isUploadingPost ? (
@@ -153,31 +153,12 @@ export function MobileNav() {
                         </svg>
                       </div>
                     ) : isPostUploadSuccess ? (
-                      <Check className="h-6 w-6 stroke-[3] text-white animate-in zoom-in duration-200" />
+                      <Check className="h-7 w-7 stroke-[3] text-white animate-in zoom-in duration-200" />
                     ) : (
-                      <Plus className="h-6 w-6 stroke-[2.8]" />
+                      <Plus className="h-8 w-8 stroke-[3]" />
                     )}
                   </div>
                 </div>
-                <span
-                  className={cn(
-                    'text-[10px] truncate max-w-full leading-tight font-bold mt-0.5 transition-colors',
-                    isPostUploadSuccess
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-primary-600 dark:text-primary-400',
-                    isUploadingPost && 'animate-pulse'
-                  )}
-                >
-                  {isUploadingPost
-                    ? locale === 'bn'
-                      ? 'পোস্ট হচ্ছে...'
-                      : 'Posting...'
-                    : isPostUploadSuccess
-                      ? locale === 'bn'
-                        ? 'সফল!'
-                        : 'Done!'
-                      : item.label}
-                </span>
               </button>
             );
           }
@@ -201,32 +182,26 @@ export function MobileNav() {
               key={item.id}
               href={href}
               className={cn(
-                'flex flex-col items-center justify-center gap-0.5 h-full w-full px-0.5 text-center transition-colors select-none overflow-hidden',
+                'flex items-center justify-center h-full w-full px-0.5 text-center transition-colors select-none overflow-hidden',
                 isActive
-                  ? 'text-primary-500 dark:text-primary-400 font-bold'
-                  : 'text-[#65676b] hover:text-[#050505] dark:text-[#b0b3b8] dark:hover:text-[#e4e6eb]'
+                  ? 'text-[#0866FF] dark:text-[#36a4fa]'
+                  : 'text-[#1e2329] hover:text-[#0866FF] dark:text-[#e4e6eb] dark:hover:text-[#36a4fa]'
               )}
               title={item.label}
               aria-label={item.label}
             >
               <div className="relative flex items-center justify-center">
                 <Icon
-                  className={cn(
-                    'h-5 w-5 shrink-0',
-                    isActive ? 'stroke-[2.3]' : 'stroke-[1.9]'
-                  )}
+                  className="h-[27px] w-[27px] shrink-0"
+                  strokeWidth={isActive ? 2.75 : 2.45}
                 />
 
                 {typeof item.badge === 'number' && item.badge > 0 ? (
-                  <span className="absolute -top-1 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[9px] font-bold text-white shadow-xs leading-none">
+                  <span className="absolute -top-1.5 -right-2.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 border-2 border-white dark:border-[#242526] text-[9.5px] font-black text-white shadow-xs leading-none">
                     {item.badge > 9 ? '9+' : item.badge}
                   </span>
                 ) : null}
               </div>
-
-              <span className="text-[10px] truncate max-w-full leading-tight font-medium">
-                {item.label}
-              </span>
             </Link>
           );
         })}

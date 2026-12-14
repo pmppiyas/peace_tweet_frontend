@@ -3,7 +3,7 @@
 import React, { useState, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   Home,
   Bookmark,
@@ -12,6 +12,8 @@ import {
   MessageCircle,
   Bell,
   User as UserIcon,
+  SquarePlus,
+  Menu,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
@@ -38,23 +40,25 @@ function FacebookMenuIcon({ className }: { className?: string }) {
       fill="currentColor"
       aria-hidden="true"
     >
-      <circle cx="5" cy="5" r="2.2" />
-      <circle cx="12" cy="5" r="2.2" />
-      <circle cx="19" cy="5" r="2.2" />
-      <circle cx="5" cy="12" r="2.2" />
-      <circle cx="12" cy="12" r="2.2" />
-      <circle cx="19" cy="12" r="2.2" />
-      <circle cx="5" cy="19" r="2.2" />
-      <circle cx="12" cy="19" r="2.2" />
-      <circle cx="19" cy="19" r="2.2" />
+      <circle cx="5" cy="5" r="2.45" />
+      <circle cx="12" cy="5" r="2.45" />
+      <circle cx="19" cy="5" r="2.45" />
+      <circle cx="5" cy="12" r="2.45" />
+      <circle cx="12" cy="12" r="2.45" />
+      <circle cx="19" cy="12" r="2.45" />
+      <circle cx="5" cy="19" r="2.45" />
+      <circle cx="12" cy="19" r="2.45" />
+      <circle cx="19" cy="19" r="2.45" />
     </svg>
   );
 }
 
 export function Navbar() {
+  const router = useRouter();
   const pathname = usePathname();
   const { user, isAuthenticated } = useAuth();
   const { t, locale } = useLanguage();
+  const openComposer = useUiStore((state) => state.openComposer);
   const isDrawerOpen = useUiStore((state) => state.isMenuDrawerOpen);
   const setIsDrawerOpen = useUiStore((state) => state.setMenuDrawerOpen);
   const isSearchOpen = useUiStore((state) => state.isSearchModalOpen);
@@ -225,19 +229,38 @@ export function Navbar() {
       </button>
     </div>
   ) : (
-    <div className="relative flex items-center gap-2.5 sm:gap-3 lg:gap-3.5 shrink-0">
+    <div className="relative flex items-center gap-2 sm:gap-2.5 lg:gap-3 shrink-0">
+      {/* 0. Mobile Create Post circular button (Matches Mobile App Header) */}
+      {!isMessagesActive && (
+        <button
+          type="button"
+          onClick={() => {
+            if (!isAuthenticated) {
+              router.push(ROUTES.LOGIN);
+              return;
+            }
+            openComposer({ mode: 'TEXT' });
+          }}
+          className="flex md:hidden h-[42px] w-[42px] items-center justify-center rounded-full bg-[#f0f2f5] hover:bg-[#e4e6eb] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#1e2329] dark:text-[#e4e6eb] transition-colors cursor-pointer"
+          title={locale === 'bn' ? 'পোস্ট তৈরি করুন' : 'Create post'}
+          aria-label="Create post"
+        >
+          <SquarePlus className="h-[22px] w-[22px]" strokeWidth={2.5} />
+        </button>
+      )}
+
       {/* 1. Mobile Search circular button (Shown on mobile right side) */}
       <button
         type="button"
         onClick={() => setIsSearchOpen(true)}
         className={cn(
-          'h-10 w-10 items-center justify-center rounded-full bg-[#f0f2f5] hover:bg-[#e4e6eb] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#050505] dark:text-[#e4e6eb] transition-colors cursor-pointer',
+          'h-[42px] w-[42px] items-center justify-center rounded-full bg-[#f0f2f5] hover:bg-[#e4e6eb] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#1e2329] dark:text-[#e4e6eb] transition-colors cursor-pointer',
           isMessagesActive ? 'hidden' : 'flex md:hidden'
         )}
         title={locale === 'bn' ? 'অনুসন্ধান' : 'Search'}
         aria-label="Search"
       >
-        <Search className="h-[19px] w-[19px] stroke-[2.2]" strokeWidth={2.2} />
+        <Search className="h-[22px] w-[22px]" strokeWidth={2.5} />
       </button>
 
       {/* 2. Messenger / Messages (Desktop only) */}
@@ -255,21 +278,21 @@ export function Navbar() {
             }
           }}
           className={cn(
-            'relative hidden md:flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer',
+            'relative hidden md:flex h-[42px] w-[42px] items-center justify-center rounded-full transition-colors cursor-pointer',
             isMessagesActive || isMessengerOpen
-              ? 'bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400 font-semibold ring-2 ring-primary-500/20'
-              : 'bg-[#f0f2f5] hover:bg-[#e4e6eb] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#050505] dark:text-[#e4e6eb]'
+              ? 'bg-primary-50 text-[#0866FF] dark:bg-primary-950/60 dark:text-[#36a4fa] font-semibold ring-2 ring-primary-500/20'
+              : 'bg-[#f0f2f5] hover:bg-[#e4e6eb] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#1e2329] dark:text-[#e4e6eb]'
           )}
           title={t('nav.messages')}
           aria-label="Chats"
           aria-expanded={isMessengerOpen}
         >
           <MessageCircle
-            className="h-[19px] w-[19px] stroke-[2.2]"
-            strokeWidth={2.2}
+            className="h-[21px] w-[21px]"
+            strokeWidth={2.5}
           />
           {unreadMessagesCount > 0 && (
-            <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white shadow-xs">
+            <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-black text-white shadow-xs">
               {unreadMessagesCount > 9 ? '9+' : unreadMessagesCount}
             </span>
           )}
@@ -277,12 +300,12 @@ export function Navbar() {
       ) : (
         <Link
           href={ROUTES.LOGIN}
-          className="hidden md:flex h-10 w-10 items-center justify-center rounded-full bg-[#f0f2f5] hover:bg-[#e4e6eb] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#050505] dark:text-[#e4e6eb] transition-colors"
+          className="hidden md:flex h-[42px] w-[42px] items-center justify-center rounded-full bg-[#f0f2f5] hover:bg-[#e4e6eb] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#1e2329] dark:text-[#e4e6eb] transition-colors"
           title={t('nav.messages') || 'Messages'}
         >
           <MessageCircle
-            className="h-[19px] w-[19px] stroke-[2.2]"
-            strokeWidth={2.2}
+            className="h-[21px] w-[21px]"
+            strokeWidth={2.5}
           />
         </Link>
       )}
@@ -297,18 +320,18 @@ export function Navbar() {
             setIsMessengerOpen(false);
           }}
           className={cn(
-            'relative hidden md:flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer',
+            'relative hidden md:flex h-[42px] w-[42px] items-center justify-center rounded-full transition-colors cursor-pointer',
             isNotificationsOpen
-              ? 'bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400'
-              : 'bg-[#f0f2f5] hover:bg-[#e4e6eb] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#050505] dark:text-[#e4e6eb]'
+              ? 'bg-primary-50 text-[#0866FF] dark:bg-primary-950/60 dark:text-[#36a4fa]'
+              : 'bg-[#f0f2f5] hover:bg-[#e4e6eb] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#1e2329] dark:text-[#e4e6eb]'
           )}
           title="Notifications"
           aria-label="Notifications"
           aria-expanded={isNotificationsOpen}
         >
-          <Bell className="h-[19px] w-[19px] stroke-[2.2]" strokeWidth={2.2} />
+          <Bell className="h-[21px] w-[21px]" strokeWidth={2.5} />
           {unreadNotificationsCount > 0 && (
-            <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white shadow-xs">
+            <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-black text-white shadow-xs">
               {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
             </span>
           )}
@@ -316,10 +339,10 @@ export function Navbar() {
       ) : (
         <Link
           href={ROUTES.LOGIN}
-          className="relative hidden md:flex h-10 w-10 items-center justify-center rounded-full bg-[#f0f2f5] hover:bg-[#e4e6eb] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#050505] dark:text-[#e4e6eb] transition-colors"
+          className="relative hidden md:flex h-[42px] w-[42px] items-center justify-center rounded-full bg-[#f0f2f5] hover:bg-[#e4e6eb] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#1e2329] dark:text-[#e4e6eb] transition-colors"
           title="Notifications"
         >
-          <Bell className="h-[19px] w-[19px] stroke-[2.2]" strokeWidth={2.2} />
+          <Bell className="h-[21px] w-[21px]" strokeWidth={2.5} />
         </Link>
       )}
 
@@ -327,10 +350,10 @@ export function Navbar() {
       {isAuthenticated ? (
         <Link
           href={ROUTES.PROFILE}
-          className="relative hidden md:flex h-12 w-12 items-center justify-center rounded-full transition-transform active:scale-95"
+          className="relative hidden md:flex h-[42px] w-[42px] items-center justify-center rounded-full transition-transform active:scale-95"
           title={user?.name || 'Profile'}
         >
-          <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-primary-500 text-white font-bold text-xs shadow-2xs overflow-hidden">
+          <div className="relative flex h-[42px] w-[42px] items-center justify-center rounded-full bg-primary-500 text-white font-bold text-xs shadow-2xs overflow-hidden">
             {user?.avatarUrl ? (
               <Image
                 src={user.avatarUrl}
@@ -348,32 +371,33 @@ export function Navbar() {
         <Link
           href={ROUTES.LOGIN}
           className={cn(
-            'hidden md:flex h-10 w-10 items-center justify-center rounded-full transition-colors',
+            'hidden md:flex h-[42px] w-[42px] items-center justify-center rounded-full transition-colors',
             pathname === ROUTES.LOGIN
-              ? 'bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400 font-semibold ring-2 ring-primary-500/20'
-              : 'bg-[#f0f2f5] hover:bg-[#e4e6eb] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#050505] dark:text-[#e4e6eb]'
+              ? 'bg-primary-50 text-[#0866FF] dark:bg-primary-950/60 dark:text-[#36a4fa] font-semibold ring-2 ring-primary-500/20'
+              : 'bg-[#f0f2f5] hover:bg-[#e4e6eb] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#1e2329] dark:text-[#e4e6eb]'
           )}
           title={t('nav.login')}
         >
           <UserIcon
-            className="h-[19px] w-[19px] stroke-[2.2]"
-            strokeWidth={2.2}
+            className="h-[21px] w-[21px]"
+            strokeWidth={2.5}
           />
         </Link>
       )}
 
-      {/* 1. Menu Drawer (Facebook 9-dots Menu) */}
+      {/* 5. Menu Drawer Button */}
       <button
         type="button"
         onClick={() => setIsDrawerOpen(true)}
         className={cn(
-          'h-10 w-10 items-center justify-center rounded-full bg-[#f0f2f5] hover:bg-[#e4e6eb] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#050505] dark:text-[#e4e6eb] transition-colors',
+          'h-[42px] w-[42px] items-center justify-center rounded-full bg-[#f0f2f5] hover:bg-[#e4e6eb] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#1e2329] dark:text-[#e4e6eb] transition-colors cursor-pointer',
           isMessagesActive ? 'hidden md:flex' : 'flex'
         )}
         title="Menu"
         aria-label="Open menu drawer"
       >
-        <FacebookMenuIcon className="h-5 w-5" />
+        <Menu className="h-[23px] w-[23px] md:hidden" strokeWidth={2.7} />
+        <FacebookMenuIcon className="hidden md:block h-5 w-5" />
       </button>
 
       {/* Mobile-only Messages Search Container */}
@@ -431,7 +455,7 @@ export function Navbar() {
           {/* Left Column: Brand Logo + Search Button (Matches Sidebar: lg:w-60) */}
           <div className="flex items-center gap-3 sm:gap-4 shrink-0 lg:w-60 z-10">
             <Link href="/" className="flex items-center gap-2.5 shrink-0">
-              <span className="h-10 flex items-center text-2xl sm:text-[27px] font-black tracking-tight text-primary-700 dark:text-white select-none leading-none shrink-0">
+              <span className="h-10 flex items-center text-[28px] sm:text-[30px] font-black tracking-[-0.8px] text-[#0866FF] dark:text-[#36a4fa] select-none leading-none shrink-0">
                 PeaceTweet
               </span>
             </Link>
@@ -441,13 +465,13 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => setIsSearchOpen(true)}
-                className="hidden md:flex h-10 w-10 items-center justify-center rounded-full bg-[#f0f2f5] hover:bg-[#e4e6eb] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#050505] dark:text-[#e4e6eb] transition-colors cursor-pointer"
+                className="hidden md:flex h-[42px] w-[42px] items-center justify-center rounded-full bg-[#f0f2f5] hover:bg-[#e4e6eb] dark:bg-[#3a3b3c] dark:hover:bg-[#4e4f50] text-[#1e2329] dark:text-[#e4e6eb] transition-colors cursor-pointer"
                 title={locale === 'bn' ? 'অনুসন্ধান' : 'Search'}
                 aria-label="Search"
               >
                 <Search
-                  className="h-[19px] w-[19px] stroke-[2.2]"
-                  strokeWidth={2.2}
+                  className="h-[21px] w-[21px]"
+                  strokeWidth={2.5}
                 />
               </button>
             )}
@@ -474,24 +498,24 @@ export function Navbar() {
                       className={cn(
                         'relative flex h-full flex-1 items-center justify-center transition-colors px-2 sm:px-4 rounded-xl',
                         isActive
-                          ? 'text-primary-500 dark:text-primary-400'
-                          : 'text-[#65676b] hover:bg-[#f0f2f5] dark:text-[#b0b3b8] dark:hover:bg-[#3a3b3c]'
+                          ? 'text-[#0866FF] dark:text-[#36a4fa]'
+                          : 'text-[#1e2329] hover:bg-[#f0f2f5] dark:text-[#e4e6eb] dark:hover:bg-[#3a3b3c]'
                       )}
                       title={item.label}
                     >
                       <div className="relative">
                         <Icon
-                          strokeWidth={isActive ? 2.4 : 2.1}
+                          strokeWidth={isActive ? 2.75 : 2.35}
                           className={cn(
-                            'h-[22px] w-[22px]',
+                            'h-[25px] w-[25px]',
                             isActive
-                              ? 'stroke-[2.4] text-primary-500 dark:text-primary-400'
-                              : 'stroke-[2.1]'
+                              ? 'text-[#0866FF] dark:text-[#36a4fa]'
+                              : ''
                           )}
                         />
                       </div>
                       {isActive && (
-                        <span className="absolute -bottom-1 w-24 sm:w-28 md:w-36 max-w-[80%] h-[3px] bg-primary-500 dark:bg-primary-400 rounded-t-md mx-auto inset-x-0" />
+                        <span className="absolute -bottom-1 w-24 sm:w-28 md:w-36 max-w-[80%] h-[3.5px] bg-[#0866FF] dark:bg-[#36a4fa] rounded-t-md mx-auto inset-x-0" />
                       )}
                     </Link>
                   );
