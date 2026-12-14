@@ -425,7 +425,7 @@ export function ProfileView({
         )}
       >
         {/* Cover Photo Banner */}
-        <div className="relative h-44 sm:h-56 md:h-64 lg:h-72 xl:h-80 2xl:h-96 rounded-none sm:rounded-t-2xl bg-gradient-to-r from-emerald-800 via-teal-700 to-primary-800 overflow-hidden">
+        <div className="relative h-44 sm:h-56 md:h-64 lg:h-72 rounded-none sm:rounded-t-2xl bg-gradient-to-r from-emerald-800 via-teal-700 to-primary-800 overflow-hidden">
           {/* Floating Mobile Back Button */}
           <Link
             href={ROUTES.HOME}
