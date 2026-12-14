@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useAuthActions } from '../hooks/useAuthActions';
-import { useFacebookSDK } from '../hooks/useFacebookSDK';
 import { useGoogleSDK } from '../hooks/useGoogleSDK';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { Button } from '@/components/ui/Button';
@@ -18,9 +17,7 @@ export function LoginView() {
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const { login, isLoggingIn, isFacebookLoggingIn, isGoogleLoggingIn } = useAuthActions();
-  const { redirectToFacebookOAuth, isLoading: isRedirectingFacebook } =
-    useFacebookSDK();
+  const { login, isLoggingIn, isGoogleLoggingIn } = useAuthActions();
   const { redirectToGoogleOAuth, isLoading: isRedirectingGoogle } =
     useGoogleSDK();
 
@@ -47,11 +44,6 @@ export function LoginView() {
           : 'Login failed. Please verify your credentials.');
       setErrorMessage(msg);
     }
-  };
-
-  const handleFacebookLogin = () => {
-    setErrorMessage('');
-    redirectToFacebookOAuth();
   };
 
   const handleGoogleLogin = () => {
@@ -156,34 +148,6 @@ export function LoginView() {
 
               {/* Social Login Options */}
               <div className="space-y-2 pt-0.5">
-                {/* Facebook Button */}
-                <button
-                  type="button"
-                  onClick={handleFacebookLogin}
-                  disabled={isFacebookLoggingIn || isRedirectingFacebook}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#1877F2] hover:bg-[#1565c0] transition-colors py-2 px-3 text-xs sm:text-sm font-bold text-white shadow-2xs disabled:opacity-60 cursor-pointer"
-                >
-                  {isFacebookLoggingIn || isRedirectingFacebook ? (
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                  ) : (
-                    <svg
-                      className="h-4 w-4 shrink-0 fill-white"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.793-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.883v2.268h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z" />
-                    </svg>
-                  )}
-                  <span>
-                    {isFacebookLoggingIn || isRedirectingFacebook
-                      ? locale === 'bn'
-                        ? 'সংযুক্ত হচ্ছে...'
-                        : 'Connecting...'
-                      : locale === 'bn'
-                        ? 'Facebook দিয়ে লগইন'
-                        : 'Continue with Facebook'}
-                  </span>
-                </button>
-
                 {/* Google Button */}
                 <button
                   type="button"
