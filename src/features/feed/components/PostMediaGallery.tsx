@@ -286,11 +286,7 @@ function SwipeView({
         {images.map((url, idx) => (
           <div
             key={`${url}-${idx}`}
-            onClick={onOpenPhoto ? () => onOpenPhoto(url, idx) : undefined}
-            className={cn(
-              'relative h-full w-full shrink-0 snap-center flex items-center justify-center overflow-hidden',
-              onOpenPhoto && 'cursor-pointer'
-            )}
+            className="relative h-full w-full shrink-0 snap-center flex items-center justify-center overflow-hidden"
           >
             {/* Ambient blurred backdrop for soft visual depth */}
             <img
