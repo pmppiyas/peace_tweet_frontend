@@ -458,7 +458,7 @@ export function MenuDrawer({ isOpen, onClose }: MenuDrawerProps) {
                       : 'Download Android App'}
                   </span>
                   <span className="text-[10px] font-medium text-[#65676b] dark:text-[#b0b3b8]">
-                    PeaceTweet.apk • 20.6 MB
+                    PeaceTweet.apk • 20.9 MB
                   </span>
                 </div>
               </div>

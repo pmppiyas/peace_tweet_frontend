@@ -124,7 +124,7 @@ export function RightSidebar() {
                 : 'PeaceTweet Android App'}
             </p>
             <p className="text-[11px] text-[#65676b] dark:text-[#b0b3b8]">
-              PeaceTweet.apk • 20.6 MB
+              PeaceTweet.apk • 20.9 MB
             </p>
           </div>
         </div>

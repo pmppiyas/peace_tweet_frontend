@@ -68,8 +68,8 @@ export function Feed() {
               </p>
               <p className="text-[11px] text-[#65676b] dark:text-[#b0b3b8] truncate">
                 {locale === 'bn'
-                  ? 'সরাসরি PeaceTweet.apk (20.6 MB) ডাউনলোড করুন'
-                  : 'Direct download PeaceTweet.apk (20.6 MB)'}
+                  ? 'সরাসরি PeaceTweet.apk (20.9 MB) ডাউনলোড করুন'
+                  : 'Direct download PeaceTweet.apk (20.9 MB)'}
               </p>
             </div>
           </div>
