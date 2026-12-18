@@ -96,13 +96,13 @@ export function BasicInfoSettingsCard() {
       return;
     }
 
-    if (username.trim().length > 10) {
+    if (username.trim().length > 20) {
       setStatus({
         type: 'error',
         text:
           locale === 'bn'
-            ? 'ইউজারনেম সর্বোচ্চ ১০ অক্ষরের হতে হবে।'
-            : 'Username must not exceed 10 characters.',
+            ? 'ইউজারনেম সর্বোচ্চ ২০ অক্ষরের হতে হবে।'
+            : 'Username must not exceed 20 characters.',
       });
       return;
     }
@@ -359,18 +359,18 @@ export function BasicInfoSettingsCard() {
             <Input
               label={
                 locale === 'bn'
-                  ? 'ইউজারনেম (সর্বোচ্চ ১০ অক্ষর) *'
-                  : 'Username (Max 10 chars) *'
+                  ? 'ইউজারনেম (সর্বোচ্চ ২০ অক্ষর) *'
+                  : 'Username (Max 20 chars) *'
               }
               placeholder="e.g. mamun99"
               value={username}
-              maxLength={10}
+              maxLength={20}
               onChange={(e) =>
                 setUsername(
                   e.target.value
                     .toLowerCase()
                     .replace(/[^a-z0-9_-]/g, '')
-                    .slice(0, 10)
+                    .slice(0, 20)
                 )
               }
               leftIcon={<AtSign className="h-4 w-4" />}
