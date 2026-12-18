@@ -61,17 +61,12 @@ function SinglePhotoView({
     }
   }, [src]);
 
-  // Clamp aspect ratio between 0.75 (3:4 portrait) and 1.85 (landscape)
-  const clampedAspect = aspectRatio
-    ? Math.max(0.75, Math.min(aspectRatio, 1.85))
-    : undefined;
-
   return (
     <div
-      style={clampedAspect ? { aspectRatio: clampedAspect } : undefined}
+      style={aspectRatio ? { aspectRatio } : undefined}
       onClick={onOpen}
       className={cn(
-        'relative w-full overflow-hidden bg-[#f0f2f5] dark:bg-[#18191a] min-h-[260px] max-h-[520px] sm:max-h-[560px]',
+        'relative w-full overflow-hidden bg-[#f0f2f5] dark:bg-[#18191a]',
         isEmbedded
           ? 'rounded-xl border border-[#e4e6eb] dark:border-[#393a3b]'
           : 'border-y border-[#e4e6eb]/60 dark:border-[#393a3b]/60',
@@ -81,7 +76,7 @@ function SinglePhotoView({
       <img
         src={src}
         alt="Post photo"
-        className="h-full w-full object-cover object-center transition-opacity hover:opacity-95"
+        className="w-full h-auto block object-contain object-center transition-opacity hover:opacity-95"
         loading="lazy"
       />
     </div>
@@ -224,23 +219,28 @@ function SwipeView({
 }) {
   const total = images.length;
   const trackRef = useRef<HTMLDivElement>(null);
+  const touchStartSlideRef = useRef<number>(0);
+  const touchStartScrollLeftRef = useRef<number>(0);
   const [current, setCurrent] = useState(0);
-  const [aspectRatio, setAspectRatio] = useState<number | null>(null);
+  const [ratios, setRatios] = useState<Record<string, number>>({});
 
   useEffect(() => {
-    if (!images[0]) return;
+    const activeUrl = images[current] || images[0];
+    if (!activeUrl) return;
     const img = new window.Image();
-    img.src = images[0];
+    img.src = activeUrl;
     if (img.complete && img.naturalWidth && img.naturalHeight) {
-      setAspectRatio(img.naturalWidth / img.naturalHeight);
+      const r = img.naturalWidth / img.naturalHeight;
+      setRatios((prev) => (prev[activeUrl] === r ? prev : { ...prev, [activeUrl]: r }));
     } else {
       img.onload = () => {
         if (img.naturalWidth && img.naturalHeight) {
-          setAspectRatio(img.naturalWidth / img.naturalHeight);
+          const r = img.naturalWidth / img.naturalHeight;
+          setRatios((prev) => (prev[activeUrl] === r ? prev : { ...prev, [activeUrl]: r }));
         }
       };
     }
-  }, [images]);
+  }, [images, current]);
 
   // Keep the index valid if images are removed (e.g. in the composer preview)
   useEffect(() => {
@@ -261,17 +261,32 @@ function SwipeView({
     el.scrollTo({ left: target * el.clientWidth, behavior: 'smooth' });
   };
 
-  // Clamp aspect ratio between 0.75 (3:4 portrait) and 1.85 (landscape)
-  // This allows the height to responsively adjust to the photo, without becoming extreme tall
-  const clampedAspect = aspectRatio
-    ? Math.max(0.75, Math.min(aspectRatio, 1.85))
-    : undefined;
+  const handleTouchStart = () => {
+    const el = trackRef.current;
+    if (!el || el.clientWidth === 0) return;
+    touchStartSlideRef.current = Math.round(el.scrollLeft / el.clientWidth);
+    touchStartScrollLeftRef.current = el.scrollLeft;
+  };
+
+  const handleTouchEnd = () => {
+    const el = trackRef.current;
+    if (!el || el.clientWidth === 0) return;
+    const deltaX = el.scrollLeft - touchStartScrollLeftRef.current;
+    const threshold = el.clientWidth * 0.3;
+    if (deltaX >= threshold) {
+      goTo(touchStartSlideRef.current + 1);
+    } else if (deltaX <= -threshold) {
+      goTo(touchStartSlideRef.current - 1);
+    }
+  };
+
+  const activeRatio = ratios[images[current]] || ratios[images[0]];
 
   return (
     <div
-      style={clampedAspect ? { aspectRatio: clampedAspect } : undefined}
+      style={activeRatio ? { aspectRatio: activeRatio } : undefined}
       className={cn(
-        'relative w-full overflow-hidden bg-[#f0f2f5] dark:bg-[#18191a] min-h-[260px] max-h-[520px] sm:max-h-[560px] select-none',
+        'relative w-full overflow-hidden bg-[#f0f2f5] dark:bg-[#18191a] min-h-[260px] select-none',
         isEmbedded
           ? 'rounded-xl border border-[#e4e6eb] dark:border-[#393a3b]'
           : 'border-y border-[#e4e6eb]/60 dark:border-[#393a3b]/60'
@@ -281,6 +296,8 @@ function SwipeView({
       <div
         ref={trackRef}
         onScroll={handleScroll}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
         className="flex h-full w-full snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {images.map((url, idx) => (
@@ -299,7 +316,7 @@ function SwipeView({
               src={url}
               alt={`Photo ${idx + 1}`}
               draggable={false}
-              className="relative z-10 h-full w-full object-cover object-center"
+              className="relative z-10 h-full w-full object-contain object-center"
               loading={idx === 0 ? 'eager' : 'lazy'}
             />
           </div>
