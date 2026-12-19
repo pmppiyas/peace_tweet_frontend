@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { InfiniteData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
@@ -12,11 +12,12 @@ import { ROUTES } from '@/constants/routes';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { duaApi } from '@/features/dua/api/dua.api';
 import { feedApi } from '@/features/feed/api/feed.api';
+import { useFeed } from '@/features/feed/hooks/useFeed';
 import {
   FeedItem as FeedItemType,
   FeedResponse,
 } from '@/features/feed/types/feed.types';
-import { FeedItem } from './FeedItem';
+import { FeedList } from './FeedList';
 import { FeedSkeleton } from './FeedSkeleton';
 import { Dua } from '@/types/dua.types';
 
@@ -123,6 +124,64 @@ export function SinglePostView({ id, mode }: SinglePostViewProps) {
     },
   });
 
+  const { data: duaFeedData } = useFeed({ type: 'DUA', limit: 50 });
+  const {
+    data: generalFeedData,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useFeed();
+
+  const combinedPosts = useMemo(() => {
+    if (!post) return [];
+
+    const result: FeedItemType[] = [post];
+    const seenIds = new Set<string>([post.id]);
+
+    const addUnique = (item?: FeedItemType | null) => {
+      if (!item?.id || seenIds.has(item.id)) return;
+      seenIds.add(item.id);
+      result.push(item);
+    };
+
+    // If viewing a Dua post, show the remaining most-liked Duas below it first
+    if (mode === 'dua' || post.type === 'DUA') {
+      const rawDuas =
+        duaFeedData?.pages?.flatMap((page) => page?.items || []) || [];
+      const sortedDuas = [...rawDuas]
+        .filter((p) => p?.id && p.type === 'DUA')
+        .sort((a, b) => {
+          const likesDiff =
+            (b.stats?.reactionCount || 0) - (a.stats?.reactionCount || 0);
+          if (likesDiff !== 0) return likesDiff;
+          return (
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+        });
+
+      const clickedIdx = sortedDuas.findIndex(
+        (p) =>
+          p.id === post.id ||
+          (post.duaId && p.duaId === post.duaId) ||
+          (post.dua?.id && p.dua?.id === post.dua.id),
+      );
+
+      if (clickedIdx >= 0) {
+        sortedDuas.slice(clickedIdx + 1).forEach(addUnique);
+        sortedDuas.slice(0, clickedIdx).forEach(addUnique);
+      } else {
+        sortedDuas.forEach(addUnique);
+      }
+    }
+
+    // Continue with remaining feed posts for seamless scrolling
+    const generalItems =
+      generalFeedData?.pages?.flatMap((page) => page?.items || []) || [];
+    generalItems.forEach(addUnique);
+
+    return result;
+  }, [post, mode, duaFeedData, generalFeedData]);
+
   const breadcrumbTitle =
     post?.dua?.title ||
     post?.content ||
@@ -170,7 +229,12 @@ export function SinglePostView({ id, mode }: SinglePostViewProps) {
                 </div>
               ) : (
                 <div className="w-full bg-white dark:bg-[#242526] rounded-none sm:rounded-2xl border-y sm:border border-[#e4e6eb] dark:border-[#393a3b] shadow-none sm:shadow-2xs overflow-hidden transition-all">
-                  <FeedItem post={post} />
+                  <FeedList
+                    items={combinedPosts}
+                    hasNextPage={hasNextPage}
+                    isFetchingNextPage={isFetchingNextPage}
+                    fetchNextPage={fetchNextPage}
+                  />
                 </div>
               )}
             </div>
