@@ -151,16 +151,16 @@ export function Navbar() {
   const navCenterLinks = [
     { id: 'nav-home', label: t('nav.home'), href: ROUTES.HOME, icon: Home },
     {
-      id: 'nav-blood',
-      label: locale === 'bn' ? 'রক্তদান' : 'Blood Donation',
-      href: ROUTES.BLOOD.HOME,
-      icon: Droplet,
-    },
-    {
       id: 'nav-bookmarks',
       label: t('nav.bookmarks'),
       href: isAuthenticated ? ROUTES.SAVED : ROUTES.LOGIN,
       icon: Bookmark,
+    },
+    {
+      id: 'nav-blood',
+      label: locale === 'bn' ? 'রক্তদান' : 'Blood Donation',
+      href: ROUTES.BLOOD.HOME,
+      icon: Droplet,
     },
   ];
 
