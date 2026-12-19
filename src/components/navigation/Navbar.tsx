@@ -112,6 +112,7 @@ export function Navbar() {
     '',
     'categories',
     'duas',
+    'posts',
     'friends',
     'groups',
     'search',

@@ -2,6 +2,7 @@ export const ROUTES = {
   HOME: '/',
   DUAS: '/',
   DUA_DETAIL: (id: string) => `/duas/${id}`,
+  POST_DETAIL: (id: string) => `/posts/${id}`,
   CATEGORIES: '/categories',
   CATEGORY_DETAIL: (slug: string) => `/categories/${slug}`,
   SEARCH: '/search',

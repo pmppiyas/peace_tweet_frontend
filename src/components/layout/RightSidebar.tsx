@@ -147,10 +147,7 @@ export function RightSidebar() {
                 post,
                 locale === 'bn' ? 'দোয়া' : 'Dua',
               );
-              const targetDuaId = post.dua?.id || post.duaId;
-              const href = targetDuaId
-                ? ROUTES.DUA_DETAIL(targetDuaId)
-                : `${ROUTES.SEARCH}?q=${encodeURIComponent(title)}`;
+              const href = ROUTES.POST_DETAIL(post.id);
               const likesCount = post.stats?.reactionCount || 0;
 
               return (

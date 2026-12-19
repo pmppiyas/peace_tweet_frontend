@@ -144,6 +144,7 @@ export function usePostActions() {
       queryClient.invalidateQueries({ queryKey: ['feed'] });
       queryClient.invalidateQueries({ queryKey: ['groups'] });
       queryClient.invalidateQueries({ queryKey: ['post', postId] });
+      queryClient.invalidateQueries({ queryKey: ['dua-post'] });
     },
   });
 
@@ -187,6 +188,24 @@ export function usePostActions() {
         },
       }));
 
+      queryClient.setQueryData<any>(['post', postId], (old: any) => {
+        if (!old) return old;
+        const apply = (p: FeedItem): FeedItem => ({
+          ...p,
+          stats: {
+            ...p.stats,
+            saveCount: Math.max(0, (p.stats?.saveCount || 0) + (hasSaved ? -1 : 1)),
+          },
+          viewer: {
+            ...p.viewer,
+            hasSaved: !hasSaved,
+          },
+        });
+        if (old?.data?.id === postId) return { ...old, data: apply(old.data) };
+        if (old?.id === postId) return apply(old);
+        return old;
+      });
+
       return { previousFeed };
     },
     onError: (_err, _vars, context) => {
@@ -196,11 +215,13 @@ export function usePostActions() {
         });
       }
     },
-    onSettled: () => {
+    onSettled: (_data, _err, { postId }) => {
       queryClient.invalidateQueries({ queryKey: ['feed'] });
       queryClient.invalidateQueries({ queryKey: ['bookmarks'] });
       queryClient.invalidateQueries({ queryKey: ['saved-items'] });
       queryClient.invalidateQueries({ queryKey: ['saved-duas'] });
+      queryClient.invalidateQueries({ queryKey: ['post', postId] });
+      queryClient.invalidateQueries({ queryKey: ['dua-post'] });
     },
   });
 
