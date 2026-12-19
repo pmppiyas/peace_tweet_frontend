@@ -6,14 +6,14 @@ import { useLanguage } from '@/providers/LanguageProvider';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
-import { BookOpen, Sparkles, Feather } from 'lucide-react';
+import { BookOpen, Sparkles, Droplet } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/lib/utils/cn';
 import Link from 'next/link';
 
 export function CreatePostBox() {
   const { user, isAuthenticated } = useAuth();
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [fadilah, setFadilah] = useState('');
@@ -105,11 +105,13 @@ export function CreatePostBox() {
           </button>
 
           <Link
-            href={ROUTES.CATEGORIES}
+            href={ROUTES.BLOOD.HOME}
             className="flex items-center justify-center gap-2 py-2 px-2 rounded-lg hover:bg-[#f0f2f5] dark:hover:bg-[#3a3b3c] transition-colors text-xs sm:text-sm font-semibold text-[#65676b] dark:text-[#b0b3b8]"
           >
-            <Feather className="h-5 w-5 text-blue-500" />
-            <span className="truncate">{t('createPost.tabCategories')}</span>
+            <Droplet className="h-5 w-5 text-rose-500" />
+            <span className="truncate">
+              {locale === 'bn' ? 'রক্তদান' : 'Blood Donation'}
+            </span>
           </Link>
         </div>
       </div>

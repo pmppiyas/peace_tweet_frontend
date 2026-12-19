@@ -114,9 +114,6 @@ const DUA_CATEGORY_KEYWORDS = [
   'namaz',
   'নামাজ',
   'নামাজের দোয়া',
-  'category',
-  'categories',
-  'ক্যাটাগরি',
   'হাদিস',
   'hadith',
   'হিসনুল মুসলিম',
@@ -212,21 +209,21 @@ export function getFeatureShortcut(query: string): FeatureShortcut | null {
     };
   }
 
-  // 3. Duas & Categories Match
+  // 3. Duas & Islamic Feed Match
   if (matchesKeywordList(q, DUA_CATEGORY_KEYWORDS)) {
     return {
-      id: 'dua-categories',
-      titleBn: 'বিষয়ভিত্তিক ক্যাটাগরি ও সহীহ দোয়া',
-      titleEn: 'Categorized Authentic Duas & Dhikr',
+      id: 'dua-feed',
+      titleBn: 'সহীহ দোয়া ও ইসলামিক পোস্ট',
+      titleEn: 'Authentic Duas & Islamic Feed',
       descBn:
         'দৈনন্দিন জীবন, নামাজ, বিপদমুক্তি ও সকাল-সন্ধ্যার প্রামাণিক দোয়া খুঁজুন',
       descEn:
-        'Explore authentic Quran & Sunnah Duas organized by life situations',
+        'Explore authentic Quran & Sunnah Duas on PeaceTweet',
       badgeBn: 'দোয়া ভাণ্ডার',
       badgeEn: 'Duas',
-      href: '/categories',
-      theme: 'blue',
-      icon: 'layers',
+      href: '/',
+      theme: 'primary',
+      icon: 'sparkles',
     };
   }
 

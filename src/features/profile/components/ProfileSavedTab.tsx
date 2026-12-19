@@ -31,7 +31,7 @@ export function ProfileSavedTab() {
         searchPlaceholder={locale === 'bn' ? 'বুকমার্ক খুঁজুন...' : 'Search bookmarks...'}
         action={
           <Link
-            href={ROUTES.CATEGORIES}
+            href={ROUTES.HOME}
             className={buttonVariants({
               size: 'sm',
               variant: 'outline',

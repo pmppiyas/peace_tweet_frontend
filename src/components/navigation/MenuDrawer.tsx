@@ -9,7 +9,6 @@ import {
   X,
   Home,
   Compass,
-  Layers,
   Users,
   Users2,
   Bookmark,
@@ -100,13 +99,6 @@ export function MenuDrawer({ isOpen, onClose }: MenuDrawerProps) {
           : undefined,
     },
 
-    {
-      id: 'menu-categories',
-      label: locale === 'bn' ? 'বিষয়ভিত্তিক ক্যাটাগরি' : 'Categories',
-      href: ROUTES.CATEGORIES,
-      icon: Layers,
-      iconBg: 'bg-blue-600 text-white',
-    },
     {
       id: 'menu-friends',
       label: locale === 'bn' ? 'ফ্রেন্ডস' : 'Friends',

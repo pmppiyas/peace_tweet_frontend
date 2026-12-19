@@ -8,7 +8,7 @@ import {
   Home,
   Bookmark,
   Search,
-  Layers,
+  Droplet,
   MessageCircle,
   Bell,
   User as UserIcon,
@@ -151,10 +151,10 @@ export function Navbar() {
   const navCenterLinks = [
     { id: 'nav-home', label: t('nav.home'), href: ROUTES.HOME, icon: Home },
     {
-      id: 'nav-categories',
-      label: t('nav.categories'),
-      href: ROUTES.CATEGORIES,
-      icon: Layers,
+      id: 'nav-blood',
+      label: locale === 'bn' ? 'রক্তদান' : 'Blood Donation',
+      href: ROUTES.BLOOD.HOME,
+      icon: Droplet,
     },
     {
       id: 'nav-bookmarks',

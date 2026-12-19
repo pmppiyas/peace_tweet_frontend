@@ -92,7 +92,7 @@ export function RightSidebar() {
           {trendingTopics.map((topic) => (
             <Link
               key={topic.title}
-              href={ROUTES.CATEGORY_DETAIL(topic.category)}
+              href={`${ROUTES.SEARCH}?q=${encodeURIComponent(topic.title)}`}
               className="flex items-center justify-between p-2 rounded-lg hover:bg-[#f0f2f5] dark:hover:bg-[#3a3b3c] transition-colors"
             >
               <div>

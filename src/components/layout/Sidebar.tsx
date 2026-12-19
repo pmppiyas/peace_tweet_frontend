@@ -4,7 +4,6 @@ import React from 'react';
 import {
   Home,
   Bookmark,
-  Layers,
   Settings,
   User,
   Users,
@@ -61,13 +60,6 @@ export function Sidebar({ className }: SidebarProps = {}) {
         isAuthenticated && unreadMessagesCount > 0
           ? unreadMessagesCount
           : undefined,
-    },
-    {
-      id: 'sidebar-categories',
-      label: t('nav.categories'),
-      href: ROUTES.CATEGORIES,
-      icon: Layers,
-      iconBg: 'bg-blue-600 text-white',
     },
     {
       id: 'sidebar-friends',
