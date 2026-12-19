@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   TrendingUp,
@@ -9,14 +9,34 @@ import {
   ShieldCheck,
   Smartphone,
   Download,
+  Heart,
 } from 'lucide-react';
 import { useLanguage } from '@/providers/LanguageProvider';
 import { ROUTES } from '@/constants/routes';
+import { useFeed } from '@/features/feed/hooks/useFeed';
+import { FeedItem } from '@/features/feed/types/feed.types';
+
+function getTrendingDuaTitle(post: FeedItem, fallback: string): string {
+  return (
+    post.dua?.title?.trim() ||
+    post.content?.trim() ||
+    post.dua?.meaningBangla?.trim() ||
+    post.dua?.meaning?.trim() ||
+    post.dua?.transliteration?.trim() ||
+    post.dua?.arabicText?.trim() ||
+    fallback
+  );
+}
 
 export function RightSidebar() {
   const { t, locale, formatNumber } = useLanguage();
   const [tasbihCount, setTasbihCount] = useState(0);
   const [activeZikrIndex, setActiveZikrIndex] = useState(0);
+
+  const { data: duaFeedData, isLoading: isTrendingLoading } = useFeed({
+    type: 'DUA',
+    limit: 50,
+  });
 
   const zikrs = [
     { arabic: 'سُبْحَانَ اللَّهِ', text: t('tasbih.subhanallah') },
@@ -37,13 +57,26 @@ export function RightSidebar() {
     }
   };
 
-  const trendingTopics = [
-    { title: t('stories.morningEvening'), category: 'morning-evening', count: 12 },
-    { title: t('stories.sleep'), category: 'sleep', count: 8 },
-    { title: t('stories.distress'), category: 'distress', count: 15 },
-    { title: t('stories.sustenance'), category: 'sustenance', count: 9 },
-    { title: t('stories.prayer'), category: 'prayer', count: 24 },
-  ];
+  const trendingDuas = useMemo(() => {
+    const items = duaFeedData?.pages?.flatMap((page) => page?.items || []) || [];
+    const seenIds = new Set<string>();
+
+    return items
+      .filter((post) => {
+        if (!post?.id || post.type !== 'DUA' || seenIds.has(post.id)) {
+          return false;
+        }
+        seenIds.add(post.id);
+        return true;
+      })
+      .sort((a, b) => {
+        const likesDiff =
+          (b.stats?.reactionCount || 0) - (a.stats?.reactionCount || 0);
+        if (likesDiff !== 0) return likesDiff;
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      })
+      .slice(0, 5);
+  }, [duaFeedData]);
 
   return (
     <aside className="hidden xl:block w-72 shrink-0 space-y-3.5 h-full overflow-y-auto overscroll-contain no-scrollbar scrollbar-none py-4 pl-2 pr-2 select-none">
@@ -81,7 +114,7 @@ export function RightSidebar() {
         </div>
       </div>
 
-      {/* 2. Trending Topics / Duas */}
+      {/* 2. Trending Duas (Most Liked) */}
       <div className="rounded-xl border border-[#e4e6eb] bg-white p-3.5 shadow-2xs dark:border-[#393a3b] dark:bg-[#242526] space-y-2">
         <div className="flex items-center gap-1.5 pb-2 border-b border-[#e4e6eb] dark:border-[#393a3b] text-xs font-bold text-[#050505] dark:text-[#e4e6eb]">
           <TrendingUp className="h-4 w-4 text-primary-500" />
@@ -89,25 +122,59 @@ export function RightSidebar() {
         </div>
 
         <div className="space-y-1">
-          {trendingTopics.map((topic) => (
-            <Link
-              key={topic.title}
-              href={`${ROUTES.SEARCH}?q=${encodeURIComponent(topic.title)}`}
-              className="flex items-center justify-between p-2 rounded-lg hover:bg-[#f0f2f5] dark:hover:bg-[#3a3b3c] transition-colors"
-            >
-              <div>
-                <p className="text-xs font-bold text-[#050505] dark:text-[#e4e6eb]">
-                  {topic.title}
-                </p>
-                <p className="text-[11px] text-[#65676b] dark:text-[#b0b3b8]">
-                  #{topic.category}
-                </p>
+          {isTrendingLoading ? (
+            Array.from({ length: 4 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="flex items-center justify-between gap-2 p-2 rounded-lg animate-pulse"
+              >
+                <div className="flex-1 space-y-1.5">
+                  <div className="h-3 w-4/5 rounded bg-[#e4e6eb] dark:bg-[#3a3b3c]" />
+                  <div className="h-2.5 w-1/2 rounded bg-[#f0f2f5] dark:bg-[#303132]" />
+                </div>
+                <div className="h-3 w-8 rounded bg-[#e4e6eb] dark:bg-[#3a3b3c]" />
               </div>
-              <span className="text-[11px] font-semibold text-[#65676b] dark:text-[#b0b3b8]">
-                {t('trending.views', { n: formatNumber(topic.count) })}
-              </span>
-            </Link>
-          ))}
+            ))
+          ) : trendingDuas.length === 0 ? (
+            <p className="py-3 text-center text-xs text-[#65676b] dark:text-[#b0b3b8]">
+              {locale === 'bn'
+                ? 'এখনো কোনো জনপ্রিয় দোয়া পাওয়া যায়নি'
+                : 'No trending duas yet'}
+            </p>
+          ) : (
+            trendingDuas.map((post) => {
+              const title = getTrendingDuaTitle(
+                post,
+                locale === 'bn' ? 'দোয়া' : 'Dua',
+              );
+              const targetDuaId = post.dua?.id || post.duaId;
+              const href = targetDuaId
+                ? ROUTES.DUA_DETAIL(targetDuaId)
+                : `${ROUTES.SEARCH}?q=${encodeURIComponent(title)}`;
+              const likesCount = post.stats?.reactionCount || 0;
+
+              return (
+                <Link
+                  key={post.id}
+                  href={href}
+                  className="flex items-center justify-between gap-2.5 p-2 rounded-lg hover:bg-[#f0f2f5] dark:hover:bg-[#3a3b3c] transition-colors"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-[#050505] dark:text-[#e4e6eb] line-clamp-1">
+                      {title}
+                    </p>
+                    <p className="text-[11px] text-[#65676b] dark:text-[#b0b3b8] truncate">
+                      {post.author?.name || `@${post.author?.username || 'dua'}`}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 shrink-0 text-[11px] font-semibold text-[#65676b] dark:text-[#b0b3b8]">
+                    <Heart className="h-3 w-3 text-rose-500 fill-rose-500" />
+                    <span>{formatNumber(likesCount)}</span>
+                  </span>
+                </Link>
+              );
+            })
+          )}
         </div>
       </div>
 

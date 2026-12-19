@@ -46,9 +46,6 @@ export function DuaDetail({ dua }: { dua: Dua }) {
 
   const breadcrumbItems = [
     { label: t('nav.home'), href: ROUTES.HOME },
-    ...(dua.category
-      ? [{ label: dua.category.name, href: ROUTES.CATEGORY_DETAIL(dua.category.slug) }]
-      : []),
     { label: dua.title || dua.meaning || 'Dua' },
   ];
 
